@@ -86,6 +86,7 @@ async function getInfinityPoolsFromApi(addressA: Address, addressB: Address, cha
     mockCurrency(addressB, chainId, getProvider()),
   ])
 
+  // Filter pools by TVL, and return Pools omitted tvlUSD field
   const filtered = SmartRouter.infinityPoolTvlSelector(currencyA, currencyB, localPools)
   return filtered
 }
@@ -113,7 +114,8 @@ const fetchInfinityPoolsLight = async (
   chainId: ChainId,
   type: 'full' | 'light',
 ) => {
-  const call = createAsyncCallWithFallbacks(getInfinityPoolsFromApi, {
+  // NOTE: getInfinityPoolsFromApi replaced
+  const call = createAsyncCallWithFallbacks(getInfinityPoolsOnChain, {
     fallbacks: [getInfinityPoolsOnChain],
     fallbackTimeout: 5_000,
   })
@@ -121,7 +123,14 @@ const fetchInfinityPoolsLight = async (
 }
 const fetchInfinityPools = async (addressA: Address, addressB: Address, chainId: ChainId, type: 'full' | 'light') => {
   const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId, type)
-  return fillTicksAndBins(pools as (InfinityClPool | InfinityBinPool)[])
+
+  const infinityStablePools = pools.filter((pool) => pool.type === PoolType.InfinityStable)
+
+  const restPools = pools.filter((pool) => pool.type !== PoolType.InfinityStable)
+
+  const fillTicksPools = await fillTicksAndBins(restPools)
+
+  return [...fillTicksPools, ...infinityStablePools]
 }
 
 const getInfinityPoolsOnChain = async (addressA: Address, addressB: Address, chainId: ChainId) => {
@@ -205,22 +214,12 @@ const fetchSSPool = async (addressA: Address, addressB: Address, chainId: ChainI
   const client = getProvider()
   const blockNumber = await client({ chainId })?.getBlockNumber()
 
-  const pools = await SmartRouter.getStableCandidatePools({
+  return SmartRouter.getStableCandidatePools({
     currencyA,
     currencyB,
     onChainProvider: getProvider(),
     blockNumber,
   })
-
-  const ssPools = await InfinityRouter.getInfinitySSCandidatePools({
-    currencyA,
-    currencyB,
-    clientProvider: getProvider(),
-  })
-
-  // console.log('ssPools', ssPools)
-
-  return [...pools, ...ssPools]
 }
 
 const querySingleType = async (
