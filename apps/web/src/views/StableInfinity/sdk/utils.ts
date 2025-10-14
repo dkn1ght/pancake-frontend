@@ -90,3 +90,15 @@ export function percentageToFee(percentage: number): bigint {
 export function feeToPercentage(fee: bigint): number {
   return Number(fee) / FEE_PRECISION
 }
+
+export function getPoolIdFromReceipt(receipt?: {
+  logs: {
+    topics: string[]
+  }[]
+}): string | undefined {
+  if (receipt && Array.isArray(receipt.logs) && receipt.logs.length > 2 && receipt.logs[2]?.topics?.length > 1) {
+    return receipt.logs[2]?.topics[1]
+  }
+
+  return undefined
+}

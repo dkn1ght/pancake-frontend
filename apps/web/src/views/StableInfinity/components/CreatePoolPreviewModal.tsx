@@ -227,11 +227,6 @@ export const CreatePoolPreviewModal: React.FC<CreatePoolPreviewModalProps> = ({
             {t('I confirm that I have reviewed the pool settings and understand the risks of setting it incorrectly.')}
           </Text>
         </Flex>
-
-        {/* Create Pool Button */}
-        <Button width="100%" onClick={onCreatePool} disabled={!confirmed} mt="20px">
-          {t('Create Pool')}
-        </Button>
       </Box>
     ),
     [
@@ -244,7 +239,6 @@ export const CreatePoolPreviewModal: React.FC<CreatePoolPreviewModalProps> = ({
       displayOffpegMultiplier,
       displayMaExpTime,
       confirmed,
-      onCreatePool,
       t,
     ],
   )
@@ -252,7 +246,7 @@ export const CreatePoolPreviewModal: React.FC<CreatePoolPreviewModalProps> = ({
   const modalBottom = useCallback(
     () => (
       <Button width="100%" onClick={onCreatePool} disabled={!confirmed}>
-        {t('Confirm Create Pool')}
+        {t('Create Pool')}
       </Button>
     ),
     [confirmed, onCreatePool, t],
@@ -267,7 +261,6 @@ export const CreatePoolPreviewModal: React.FC<CreatePoolPreviewModalProps> = ({
 
   return (
     <TransactionConfirmationModal
-      minWidth={['100%', '', '420px']}
       title={t('Create Pool')}
       onDismiss={onDismiss}
       customOnDismiss={customOnDismiss}

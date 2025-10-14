@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from '@pancakeswap/localization'
 import {
   ArrowDropDownIcon,
@@ -19,24 +19,19 @@ import {
 } from '@pancakeswap/uikit'
 import { LightGreyCard } from 'components/Card'
 import { useCurrencies } from 'views/CreateLiquidityPool/hooks/useCurrencies'
-import { useWaitForTransactionReceipt } from 'wagmi'
 import { useAccountActiveChain } from 'hooks/useAccountActiveChain'
-import { useRouter } from 'next/router'
 import tryParseAmount from '@pancakeswap/utils/tryParseAmount'
 import { ApprovalState, useApproveCallbackFromAmount } from 'hooks/useApproveCallback'
 import CurrencyInputPanelSimplify from 'components/CurrencyInputPanelSimplify'
-import { Percent, Currency } from '@pancakeswap/swap-sdk-core'
+import { Percent } from '@pancakeswap/swap-sdk-core'
 import { type ERC20Token } from '@pancakeswap/sdk'
 import { useCurrencyBalances } from 'state/wallet/hooks'
 import { maxAmountSpend } from 'utils/maxAmountSpend'
 
-import { chainIdToExplorerInfoChainName } from 'state/info/api/client'
 import { isEvm } from '@pancakeswap/chains'
-import { type PoolPreset, percentageToFee, TokenType, type CreateInfinityStablePoolOptions } from '../sdk'
+import { type PoolPreset, TokenType } from '../sdk'
 import { ADDRESS_ZERO, NULL_METHOD_ID } from '../sdk/constants'
-import { useCreateInfinityStablePool } from '../hooks/useCreateInfinityStablePool'
 import { useTokenConfig } from '../contexts/TokenConfigContext'
-import { CreatePoolPreviewModal } from './CreatePoolPreviewModal'
 import { InfinityStablePoolFactory } from '../sdk'
 
 type PresetType = PoolPreset
@@ -111,10 +106,23 @@ const PresetModal: React.FC<PresetModalProps> = ({ isOpen, onDismiss, selectedPr
   )
 }
 
-export const ParamSettingSection = () => {
+interface ParamSettingSectionProps {
+  onPreviewPool: (params: {
+    selectedPreset?: string
+    swapFee: string
+    isAdvancedEnabled: boolean
+    amplificationParam: string
+    offpegFeeMultiplier: string
+    movingAverageTime: string
+    depositAmountA: string
+    depositAmountB: string
+  }) => void
+  attemptingTxn: boolean
+}
+
+export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPreviewPool, attemptingTxn }) => {
   const { t } = useTranslation()
   const [isPresetModalOpen, setIsPresetModalOpen] = useState(false)
-  const [isPreviewModalOpen, setIsPreviewModalOpen] = useState(false)
   const [selectedPreset, setSelectedPreset] = useState<PresetType>()
   const [swapFee, setSwapFee] = useState('0.01')
   const [isAdvancedEnabled, setIsAdvancedEnabled] = useState(false)
@@ -124,40 +132,9 @@ export const ParamSettingSection = () => {
   const [depositAmountA, setDepositAmountA] = useState('')
   const [depositAmountB, setDepositAmountB] = useState('')
   const { baseCurrency, quoteCurrency } = useCurrencies()
-  const { createInfinityStablePool, attemptingTxn } = useCreateInfinityStablePool()
   const { tokenAConfig, tokenBConfig } = useTokenConfig()
 
-  const router = useRouter()
   const { account, chainId } = useAccountActiveChain()
-
-  const [txHash, setTxHash] = useState<`0x${string}` | undefined>(undefined)
-  const [createPoolError, setCreatePoolError] = useState<string | undefined>(undefined)
-
-  const {
-    isLoading: isConfirming,
-    isSuccess: isConfirmed,
-    data: receipt,
-  } = useWaitForTransactionReceipt({
-    chainId,
-    hash: txHash,
-  })
-
-  useEffect(() => {
-    if (isConfirmed) {
-      // NOTE: spefic last log is the PoolCreated event, contain poolId in topics[2]
-      // if not, return undefined. Don't use arbitary index here.
-      const lastLog = receipt?.logs?.length && receipt.logs.length === 4 ? receipt.logs[3] : undefined
-      const poolId = lastLog?.topics[2]
-
-      if (!poolId) {
-        console.error('Pool ID not found')
-        return
-      }
-
-      // router to pool detail page
-      router.push(`/liquidity/pool/${chainIdToExplorerInfoChainName[chainId]}/${poolId}`)
-    }
-  }, [isConfirmed, receipt, chainId, router])
 
   const getPresetLabel = (preset: PresetType | undefined) => {
     switch (preset) {
@@ -386,81 +363,6 @@ export const ParamSettingSection = () => {
     setSwapFee(corrected)
   }
 
-  // Calculate pool options for contract call
-  const poolOptions = useMemo(() => {
-    const options: Partial<CreateInfinityStablePoolOptions> = {}
-
-    // Convert swap fee to the correct format if provided
-    if (swapFee) {
-      const swapFeeValue = parseFloat(swapFee)
-      const clampedSwapFee = Math.max(0, Math.min(1, swapFeeValue))
-      options.fee = percentageToFee(clampedSwapFee / 100)
-    }
-
-    // Convert advanced parameters if enabled
-    if (isAdvancedEnabled) {
-      if (amplificationParam) {
-        options.A = BigInt(amplificationParam.replace(/,/g, ''))
-      }
-      if (offpegFeeMultiplier) {
-        options.offpegFeeMultiplier = BigInt(Math.floor(parseFloat(offpegFeeMultiplier) * 1e10))
-      }
-      if (movingAverageTime) {
-        options.maExpTime = BigInt(Math.floor(parseInt(movingAverageTime, 10) / Math.log(2)))
-      }
-    }
-
-    return options
-  }, [swapFee, isAdvancedEnabled, amplificationParam, offpegFeeMultiplier, movingAverageTime])
-
-  const handlePreviewPool = () => {
-    setIsPreviewModalOpen(true)
-  }
-
-  const handleCreatePool = async () => {
-    if (!isEvm(baseCurrency?.chainId) || !isEvm(quoteCurrency?.chainId)) {
-      console.error('Missing currencies for pool creation')
-      return
-    }
-
-    if (!parsedAmountA || !parsedAmountB) {
-      console.error('Missing deposit amounts')
-      return
-    }
-
-    setCreatePoolError(undefined)
-
-    try {
-      const hash = await createInfinityStablePool({
-        // NOTE: already check isEvm above, safe to cast
-        tokenA: baseCurrency as Currency,
-        tokenB: quoteCurrency as Currency,
-        preset: selectedPreset,
-        assetTypes: [tokenAConfig.type, tokenBConfig.type],
-        methodIds: [tokenAConfig.methodId, tokenBConfig.methodId],
-        oracles: [tokenAConfig.oracleAddress, tokenBConfig.oracleAddress],
-        amount0: parsedAmountA.quotient,
-        amount1: parsedAmountB.quotient,
-        ...poolOptions,
-      })
-
-      if (!hash) {
-        throw new Error('Failed to create pool')
-      }
-
-      setTxHash(hash)
-    } catch (error) {
-      console.error('Failed to create pool:', error)
-      setCreatePoolError(error instanceof Error ? error.message : 'Failed to create pool')
-    }
-  }
-
-  const handleDismissConfirmation = useCallback(() => {
-    setIsPreviewModalOpen(false)
-    setTxHash(undefined)
-    setCreatePoolError(undefined)
-  }, [])
-
   return (
     <Box>
       {/* Pool Parameters Presets */}
@@ -608,7 +510,18 @@ export const ParamSettingSection = () => {
       {/* Preview Pool Button */}
       <Button
         width="100%"
-        onClick={handlePreviewPool}
+        onClick={() =>
+          onPreviewPool({
+            selectedPreset,
+            swapFee,
+            isAdvancedEnabled,
+            amplificationParam,
+            offpegFeeMultiplier,
+            movingAverageTime,
+            depositAmountA,
+            depositAmountB,
+          })
+        }
         disabled={
           !baseCurrency ||
           !quoteCurrency ||
@@ -624,7 +537,7 @@ export const ParamSettingSection = () => {
         }
         isLoading={attemptingTxn}
       >
-        {attemptingTxn || isConfirming
+        {attemptingTxn
           ? t('Creating Pool...')
           : presetValidationError ||
             oracleValidationError ||
@@ -641,28 +554,6 @@ export const ParamSettingSection = () => {
         selectedPreset={selectedPreset}
         onSelectPreset={setSelectedPreset}
       />
-
-      {/* Create Pool Preview Modal */}
-      {isEvm(baseCurrency?.chainId) && isEvm(quoteCurrency?.chainId) && (
-        <CreatePoolPreviewModal
-          isOpen={isPreviewModalOpen}
-          onDismiss={() => setIsPreviewModalOpen(false)}
-          customOnDismiss={handleDismissConfirmation}
-          tokenA={baseCurrency as Currency}
-          tokenB={quoteCurrency as Currency}
-          preset={selectedPreset}
-          swapFee={swapFee}
-          amplificationParam={amplificationParam}
-          offpegFeeMultiplier={offpegFeeMultiplier}
-          movingAverageTime={movingAverageTime}
-          depositAmountA={depositAmountA}
-          depositAmountB={depositAmountB}
-          onCreatePool={handleCreatePool}
-          attemptingTxn={attemptingTxn || isConfirming}
-          hash={txHash}
-          errorMessage={createPoolError}
-        />
-      )}
     </Box>
   )
 }
