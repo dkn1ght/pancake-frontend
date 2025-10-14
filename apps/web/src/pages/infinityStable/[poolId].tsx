@@ -1,9 +1,268 @@
+import { AutoRow, Box, Button, Card, CardBody, Flex, Text, useMatchBreakpoints } from '@pancakeswap/uikit'
+import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
+import { AppHeader } from 'components/App'
 import dynamic from 'next/dynamic'
+import { useMemo } from 'react'
 import { NextPageWithLayout } from 'utils/page.types'
+
+import { useRouter } from 'next/router'
+import { styled } from 'styled-components'
 import { CHAIN_IDS } from 'utils/wagmi'
+import Page from 'views/Page'
+
+import { useTranslation } from '@pancakeswap/localization'
+import { CurrencyAmount, Percent } from '@pancakeswap/sdk'
+import { formatFiatNumber } from '@pancakeswap/utils/formatFiatNumber'
+import { LightGreyCard } from 'components/Card'
+import { CurrencyLogo } from 'components/Logo'
+import { useActiveChainId } from 'hooks/useActiveChainId'
+import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
+import { formatCurrencyAmount } from 'utils/formatCurrencyAmount'
+import { formatAmount } from 'utils/formatInfoNumbers'
+import { useAccount } from 'wagmi'
+import { DISABLED_ADD_LIQUIDITY_CHAINS } from 'config/constants/liquidity'
+import { usePoolKeyByPoolId } from 'hooks/infinity/usePoolKeyByPoolId'
+import { useCurrency } from 'hooks/Tokens'
+import { usePoolBalances, useTotalSupply, useUserLPBalance } from 'views/StableInfinity/hooks/useCalcTokenAmount'
+import { usePoolInfo } from 'state/farmsV4/hooks'
+import { useInfinityCLDerivedApr } from 'views/universalFarms/hooks/usePositionAPR'
+import { Protocol } from '@pancakeswap/farms'
+
+export const BodyWrapper = styled(Card)`
+  border-radius: 24px;
+  max-width: 858px;
+  width: 100%;
+  z-index: 1;
+`
 
 function InfinityStableLiquidity() {
-  return <div>Add Liquidity InfinityStable</div>
+  const {
+    t,
+    currentLanguage: { locale },
+  } = useTranslation()
+
+  const router = useRouter()
+
+  const { address: account } = useAccount()
+
+  const { poolId } = router.query
+
+  const { chainId } = useActiveChainId()
+
+  // Get pool configuration from poolId
+  const { data: poolKey } = usePoolKeyByPoolId(poolId as `0x${string}`, chainId)
+
+  // Get pool info for APR and metadata
+  const poolInfo = usePoolInfo({ poolAddress: poolId as `0x${string}`, chainId })
+
+  // Get currencies
+  const currency0 = useCurrency(poolKey?.currency0)
+  const currency1 = useCurrency(poolKey?.currency1)
+
+  // Pool address is the hook address for Infinity Stable
+  const poolAddress = poolKey?.hooks?.toString() ?? ''
+
+  // Get pool balances (reserves)
+  const [balance0, balance1] = usePoolBalances({ poolAddress })
+
+  // Get total supply
+  const totalSupply = useTotalSupply({ poolAddress })
+
+  // Get user's LP balance
+  const userLPBalance = useUserLPBalance({ poolAddress, account })
+
+  // Calculate user's token amounts based on LP balance and pool reserves
+  const [token0Deposited, token1Deposited] = useMemo(() => {
+    if (!userLPBalance || !balance0 || !balance1 || !totalSupply || totalSupply === 0n) {
+      return [undefined, undefined]
+    }
+    const amount0 = (userLPBalance * balance0) / totalSupply
+    const amount1 = (userLPBalance * balance1) / totalSupply
+
+    const token0Amount = currency0 ? CurrencyAmount.fromRawAmount(currency0, amount0) : undefined
+    const token1Amount = currency1 ? CurrencyAmount.fromRawAmount(currency1, amount1) : undefined
+
+    return [token0Amount, token1Amount]
+  }, [userLPBalance, balance0, balance1, totalSupply, currency0, currency1])
+
+  // Pool reserves as CurrencyAmount
+  const reserve0 = useMemo(() => {
+    return currency0 && balance0 ? CurrencyAmount.fromRawAmount(currency0, balance0) : undefined
+  }, [currency0, balance0])
+
+  const reserve1 = useMemo(() => {
+    return currency1 && balance1 ? CurrencyAmount.fromRawAmount(currency1, balance1) : undefined
+  }, [currency1, balance1])
+
+  // Calculate USD values
+  const totalUSDValue = useTotalPriceUSD({
+    currency0,
+    currency1,
+    amount0: token0Deposited,
+    amount1: token1Deposited,
+  })
+
+  const totalLiquidityUSD = useTotalPriceUSD({
+    currency0,
+    currency1,
+    amount0: reserve0,
+    amount1: reserve1,
+  })
+
+  // Calculate pool token percentage
+  const poolTokenPercentage = useMemo(() => {
+    if (!userLPBalance || !totalSupply || totalSupply === 0n) return undefined
+    return new Percent(userLPBalance, totalSupply)
+  }, [userLPBalance, totalSupply])
+
+  // Get APR data
+  const aprData = useInfinityCLDerivedApr(
+    poolInfo && poolInfo.protocol === Protocol.InfinityCLAMM ? poolInfo : ({} as any),
+  )
+
+  const { isMobile } = useMatchBreakpoints()
+
+  if (!poolKey || !currency0 || !currency1) return null
+
+  const totalApr = aprData
+    ? aprData.lpApr + parseFloat(aprData.cakeApr.value) + aprData.merklApr + aprData.incentraApr
+    : 0
+
+  return (
+    <Page>
+      <BodyWrapper>
+        <AppHeader
+          title={`${currency0.symbol}-${currency1.symbol} LP`}
+          backTo="/liquidity/positions"
+          noConfig
+          buttons={
+            !isMobile && (
+              <>
+                <NextLinkFromReactRouter to={`/infinityStable/add/${poolId}`}>
+                  <Button width="100%" disabled={!!DISABLED_ADD_LIQUIDITY_CHAINS[chainId]}>
+                    {t('Add')}
+                  </Button>
+                </NextLinkFromReactRouter>
+                <NextLinkFromReactRouter to={`/infinityStable/remove/${poolId}`}>
+                  <Button ml="16px" variant="secondary" width="100%">
+                    {t('Remove')}
+                  </Button>
+                </NextLinkFromReactRouter>
+              </>
+            )
+          }
+        />
+        <CardBody>
+          {isMobile && (
+            <>
+              <NextLinkFromReactRouter to={`/infinityStable/add/${poolId}`}>
+                <Button mb="8px" width="100%" disabled={!!DISABLED_ADD_LIQUIDITY_CHAINS[chainId]}>
+                  {t('Add')}
+                </Button>
+              </NextLinkFromReactRouter>
+              <NextLinkFromReactRouter to={`/infinityStable/remove/${poolId}`}>
+                <Button mb="8px" variant="secondary" width="100%">
+                  {t('Remove')}
+                </Button>
+              </NextLinkFromReactRouter>
+            </>
+          )}
+          <AutoRow style={{ gap: 4 }}>
+            <Flex
+              alignItems="center"
+              justifyContent="space-between"
+              style={{ gap: 4 }}
+              width="100%"
+              flexWrap={['wrap', 'wrap', 'nowrap']}
+            >
+              <Box width="100%">
+                <Text fontSize="12px" color="secondary" bold textTransform="uppercase">
+                  {t('Liquidity')}
+                </Text>
+                <Text fontSize="24px" fontWeight={600}>
+                  {totalUSDValue ? formatFiatNumber(totalUSDValue) : '-'}
+                </Text>
+                <LightGreyCard mr="4px">
+                  <AutoRow justifyContent="space-between" mb="8px">
+                    <Flex>
+                      <CurrencyLogo currency={currency0} />
+                      <Text small color="textSubtle" id="remove-liquidity-tokena-symbol" ml="4px">
+                        {currency0.symbol}
+                      </Text>
+                    </Flex>
+                    <Flex justifyContent="center">
+                      <Text mr="4px">{formatCurrencyAmount(token0Deposited, 4, locale)}</Text>
+                    </Flex>
+                  </AutoRow>
+                  <AutoRow justifyContent="space-between" mb="8px">
+                    <Flex>
+                      <CurrencyLogo currency={currency1} />
+                      <Text small color="textSubtle" id="remove-liquidity-tokenb-symbol" ml="4px">
+                        {currency1.symbol}
+                      </Text>
+                    </Flex>
+                    <Flex justifyContent="center">
+                      <Text mr="4px">{formatCurrencyAmount(token1Deposited, 4, locale)}</Text>
+                    </Flex>
+                  </AutoRow>
+                </LightGreyCard>
+              </Box>
+              <Box width="100%">
+                <Text fontSize="12px" color="secondary" bold textTransform="uppercase">
+                  {t('Pool reserves')}
+                </Text>
+                <Text fontSize="24px" fontWeight={600}>
+                  {totalLiquidityUSD ? formatFiatNumber(totalLiquidityUSD) : '-'}
+                </Text>
+                <LightGreyCard mr="4px">
+                  <AutoRow justifyContent="space-between" mb="8px">
+                    <Flex>
+                      <CurrencyLogo currency={currency0} />
+                      <Text small color="textSubtle" id="remove-liquidity-tokena-symbol" ml="4px">
+                        {currency0.symbol}
+                      </Text>
+                    </Flex>
+                    <Flex justifyContent="center">
+                      <Text mr="4px">{formatCurrencyAmount(reserve0, 4, locale)}</Text>
+                    </Flex>
+                  </AutoRow>
+                  <AutoRow justifyContent="space-between" mb="8px">
+                    <Flex>
+                      <CurrencyLogo currency={currency1} />
+                      <Text small color="textSubtle" id="remove-liquidity-tokenb-symbol" ml="4px">
+                        {currency1.symbol}
+                      </Text>
+                    </Flex>
+                    <Flex justifyContent="center">
+                      <Text mr="4px">{formatCurrencyAmount(reserve1, 4, locale)}</Text>
+                    </Flex>
+                  </AutoRow>
+                </LightGreyCard>
+              </Box>
+            </Flex>
+            <Flex flexDirection={isMobile ? 'column' : 'row'} justifyContent="flex-end" width="100%" style={{ gap: 4 }}>
+              <Flex
+                flexDirection="column"
+                alignItems={isMobile ? 'flex-start' : 'flex-end'}
+                justifyContent="center"
+                mr="4px"
+                style={{ gap: 4 }}
+              >
+                {aprData && totalApr > 0 && (
+                  <Text ml="4px">
+                    {t('LP reward APR')}: {formatAmount(totalApr)}%
+                  </Text>
+                )}
+                <Text color="textSubtle" ml="4px">
+                  {t('Your share in pool')}: {poolTokenPercentage ? `${poolTokenPercentage.toSignificant(6)}%` : '-'}
+                </Text>
+              </Flex>
+            </Flex>
+          </AutoRow>
+        </CardBody>
+      </BodyWrapper>
+    </Page>
+  )
 }
 
 const InfinityStableLiquidityPage = dynamic(() => Promise.resolve(InfinityStableLiquidity), {
