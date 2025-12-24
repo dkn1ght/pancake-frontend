@@ -1,10 +1,10 @@
 import { ChainId, NonEVMChainId } from '@pancakeswap/chains'
 import { useAtomValue } from 'jotai'
 import { solanaExplorerAtom } from '@pancakeswap/utils/user'
-import { multiChainName, multiChainScan } from 'state/info/constant'
 import { bsc } from 'wagmi/chains'
 import { chains } from 'utils/wagmi'
 import { useCallback } from 'react'
+import { getBlockExploreName } from 'utils'
 
 export function useBlockExploreName(chainIdOverride?: number) {
   const solanaExplorer = useAtomValue(solanaExplorerAtom)
@@ -14,13 +14,7 @@ export function useBlockExploreName(chainIdOverride?: number) {
     return solanaExplorer.name || 'Solscan'
   }
 
-  const chain = chains.find((c) => c.id === chainId)
-
-  return (
-    multiChainScan[multiChainName[chain?.id || -1]] ||
-    chain?.blockExplorers?.default.name ||
-    bsc.blockExplorers.default.name
-  )
+  return getBlockExploreName(chainId)
 }
 
 function getSolExplorerLink(
