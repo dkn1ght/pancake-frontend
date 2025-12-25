@@ -86,7 +86,7 @@ export function getBlockExploreName(chainIdOverride?: number) {
 
   return (
     multiChainScan[multiChainName[chain?.id || -1]] ||
-    chain?.blockExplorers?.default.name ||
+    chain?.blockExplorers?.default?.name ||
     bsc.blockExplorers.default.name
   )
 }

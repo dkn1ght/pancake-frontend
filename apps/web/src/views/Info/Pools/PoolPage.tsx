@@ -88,7 +88,6 @@ const PoolPage: React.FC<React.PropsWithChildren<{ address: string }>> = ({ addr
   const [showWeeklyData, setShowWeeklyData] = useState(0)
   const { tooltip, tooltipVisible, targetRef } = useTooltip(
     t(`Based on last 7 days' performance. Does not account for impermanent loss`),
-    {},
   )
 
   const poolData = usePoolDataQuery(routeAddress)
@@ -154,7 +153,7 @@ const PoolPage: React.FC<React.PropsWithChildren<{ address: string }>> = ({ addr
                 <Text mr="8px">{poolSymbol}</Text>
               </Flex>
             </Breadcrumbs>
-            <Flex justifyContent={[null, null, 'flex-end']} mt={['8px', '8px', 0]}>
+            <Flex justifyContent={[null, null, 'flex-end']} mt={['8px', '8px', 0]} alignItems="center">
               <ScanLink
                 useBscCoinFallback={ChainLinkSupportChains.includes(multiChainId[chainName])}
                 mr="8px"
@@ -162,7 +161,7 @@ const PoolPage: React.FC<React.PropsWithChildren<{ address: string }>> = ({ addr
               >
                 {t('View on %site%', { site: multiChainScan[chainName] })}
               </ScanLink>
-              <CopyButton ml="4px" text={routeAddress} tooltipMessage={t('Token address copied')} />
+              <CopyButton text={routeAddress} tooltipMessage={t('Token address copied')} />
             </Flex>
           </Flex>
           <Flex flexDirection="column">

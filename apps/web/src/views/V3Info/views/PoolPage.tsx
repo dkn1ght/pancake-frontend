@@ -172,7 +172,7 @@ const PoolPage: React.FC<{ address: string }> = ({ address }) => {
               </Flex>
             </Breadcrumbs>
 
-            <Flex justifyContent={[null, null, 'flex-end']} mt={['8px', '8px', 0]}>
+            <Flex justifyContent={[null, null, 'flex-end']} mt={['8px', '8px', 0]} alignItems="center">
               <ScanLink
                 useBscCoinFallback={ChainLinkSupportChains.includes(multiChainId[chainName])}
                 href={getBlockExploreLink(address, 'address', multiChainId[chainName])}
