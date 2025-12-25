@@ -180,7 +180,7 @@ const PoolPage: React.FC<{ address: string }> = ({ address }) => {
               >
                 {t('View on %site%', { site: multiChainScan[chainName] })}
               </ScanLink>
-              <CopyButton text={address} tooltipMessage={t('Token address copied')} />
+              <CopyButton text={address} tooltipMessage={t('Pair address copied')} />
               {/* <SaveIcon fill={watchlistPools.includes(address)} onClick={() => addPoolToWatchlist(address)} /> */}
             </Flex>
           </Flex>

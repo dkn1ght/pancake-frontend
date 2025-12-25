@@ -161,7 +161,7 @@ const PoolPage: React.FC<React.PropsWithChildren<{ address: string }>> = ({ addr
               >
                 {t('View on %site%', { site: multiChainScan[chainName] })}
               </ScanLink>
-              <CopyButton text={routeAddress} tooltipMessage={t('Token address copied')} />
+              <CopyButton text={routeAddress} tooltipMessage={t('Pair address copied')} />
             </Flex>
           </Flex>
           <Flex flexDirection="column">

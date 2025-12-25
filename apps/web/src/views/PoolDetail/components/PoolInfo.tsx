@@ -211,7 +211,7 @@ export const PoolInfo = () => {
                                     ? poolInfo.stableSwapAddress ?? ''
                                     : poolInfo.lpAddress ?? ''
                                 }
-                                tooltipMessage={t('Token address copied')}
+                                tooltipMessage={t('Pair address copied')}
                                 width="16px"
                                 height="16px"
                               />
