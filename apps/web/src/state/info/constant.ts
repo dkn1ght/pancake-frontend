@@ -5,7 +5,7 @@ import { ChainId, isTestnetChainId, NonEVMChainId, UnifiedChainId } from '@panca
 import { STABLE_SUPPORTED_CHAIN_IDS } from '@pancakeswap/stable-swap-sdk'
 import { mapValues } from '@pancakeswap/utils/fns'
 import { BSC_TOKEN_WHITELIST, ETH_TOKEN_BLACKLIST, ETH_TOKEN_WHITELIST, TOKEN_BLACKLIST } from 'config/constants/info'
-import { arbitrum, base, bsc, bscTestnet, mainnet, opBNB, zksync, zksyncSepoliaTestnet } from 'wagmi/chains'
+import { arbitrum, base, bsc, bscTestnet, mainnet, opBNB, zksync } from 'wagmi/chains'
 import { CHAINS, SOLANA_CHAIN } from 'config/chains'
 
 export type MultiChainName =
@@ -95,7 +95,6 @@ export const multiChainScan: Record<MultiChainNameExtend, string> = {
   BSC: bsc.blockExplorers.default.name,
   ETH: mainnet.blockExplorers.default.name,
   ZKSYNC: zksync.blockExplorers.native?.name || zksync.blockExplorers.default.name,
-  ZKSYNC_TESTNET: zksyncSepoliaTestnet.blockExplorers.native?.name || zksyncSepoliaTestnet.blockExplorers.default.name,
   ARB: arbitrum.blockExplorers.default.name,
   LINEA: 'LineaScan',
   LINEA_TESTNET: 'LineaScan',

@@ -20,7 +20,6 @@ import {
   scrollSepolia,
   sepolia,
   zksync,
-  zksyncSepoliaTestnet,
 } from 'wagmi/chains'
 
 export const CHAIN_QUERY_NAME = chainNames
@@ -117,15 +116,6 @@ export const CHAINS: [Chain, ...Chain[]] = [
           default: zksync.blockExplorers.native,
         }
       : zksync.blockExplorers,
-  },
-  {
-    ...zksyncSepoliaTestnet,
-    blockExplorers: zksyncSepoliaTestnet.blockExplorers?.native
-      ? {
-          ...zksyncSepoliaTestnet.blockExplorers,
-          default: zksyncSepoliaTestnet.blockExplorers.native,
-        }
-      : zksyncSepoliaTestnet.blockExplorers,
   },
   arbitrum,
   arbitrumGoerli,
