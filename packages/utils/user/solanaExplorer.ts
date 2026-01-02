@@ -13,11 +13,6 @@ export const supportedExplorers = [
     icon: `${host}/images/explorer-solana.png`,
     host: 'https://explorer.solana.com',
   },
-  {
-    name: 'SolanaFM',
-    icon: `${host}/images/explorer-solanaFM.png`,
-    host: 'https://solana.fm',
-  },
 ]
 const EXPLORER_STORAGE_KEY = 'defaultExplorer'
 
