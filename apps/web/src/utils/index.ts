@@ -74,8 +74,9 @@ export function getBlockExploreLink(
 ): string {
   const chainId = chainIdOverride || ChainId.BSC
   const chain = UNIFIED_CHAINS.find((c) => c.id === chainId)
-  if (!chain || !data) return bsc.blockExplorers.default.url
+  if (!chain) return bsc.blockExplorers.default.url
   const baseUrl = (chain as any)?.blockExplorers?.default?.url as string
+  if (!data) return baseUrl
   const builder = EXPLORER_BUILDERS[chain.id] || defaultEvmBuilder
   return builder(baseUrl, data, type)
 }
