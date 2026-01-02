@@ -22,7 +22,6 @@ describe('MultiChain constants', () => {
       'BSC',
       'ETH',
       'ZKSYNC',
-      'ZKSYNC_TESTNET',
       'ARB',
       'LINEA',
       'LINEA_TESTNET',
@@ -51,9 +50,5 @@ describe('MultiChain constants', () => {
 
   it('ZKSYNC points to the correct native explorer', () => {
     expect(multiChainScan.ZKSYNC).toBe('ZKsync Explorer')
-  })
-
-  it('ZKSYNC_TESTNET points to the correct explorer', () => {
-    expect(multiChainScan.ZKSYNC_TESTNET).toBe('ZKsync Explorer')
   })
 })
