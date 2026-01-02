@@ -19,7 +19,7 @@ export type MultiChainName =
   | 'OPBNB'
   | 'SOLANA'
   | 'MONAD'
-export type MultiChainNameExtend = MultiChainName | 'BSC_TESTNET' | 'ZKSYNC_TESTNET' | 'LINEA_TESTNET'
+export type MultiChainNameExtend = MultiChainName | 'BSC_TESTNET' | 'LINEA_TESTNET'
 
 export const multiChainShortName: Record<number, string> = {}
 
@@ -47,7 +47,6 @@ export const multiChainId: Record<MultiChainNameExtend, UnifiedChainId> = {
   SOLANA: NonEVMChainId.SOLANA,
   MONAD: ChainId.MONAD_MAINNET,
   BSC_TESTNET: ChainId.BSC_TESTNET,
-  ZKSYNC_TESTNET: ChainId.ZKSYNC_TESTNET,
   LINEA_TESTNET: ChainId.LINEA_TESTNET,
 }
 
