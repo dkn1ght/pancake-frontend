@@ -5,6 +5,7 @@ import { multiChainName, multiChainScan } from 'state/info/constant'
 import { bsc } from 'wagmi/chains'
 import { CHAINS, SOLANA_CHAIN } from 'config/chains'
 import { GAS_MARGIN_BY_CHAIN } from 'config/constants/exchange'
+import { getGlobalSolanaExplorer } from 'hooks/useInitSolanaExplorer'
 
 export * from './safeGetAddress'
 export { useBlockExploreName, useBlockExploreLink } from '../hooks/useBlockExploreName'
@@ -46,7 +47,7 @@ const solanaBuilder = (baseUrl: string, data: string | number, type: ExplorerTyp
     case 'address':
       return `${url}/account/${data}`
     case 'token':
-      return `${url}/token/${data}`
+      return `${url}/account/${data}`
     case 'block':
       return `${url}/block/${data}`
     case 'nft':
@@ -75,14 +76,22 @@ export function getBlockExploreLink(
   const chainId = chainIdOverride || ChainId.BSC
   const chain = UNIFIED_CHAINS.find((c) => c.id === chainId)
   if (!chain) return bsc.blockExplorers.default.url
-  const baseUrl = (chain as any)?.blockExplorers?.default?.url as string
+  let baseUrl: string
+  if (chainId === NonEVMChainId.SOLANA) {
+    baseUrl = getGlobalSolanaExplorer().host
+  } else {
+    baseUrl = (chain as any)?.blockExplorers?.default?.url as string
+  }
   if (!data) return baseUrl
   const builder = EXPLORER_BUILDERS[chain.id] || defaultEvmBuilder
   return builder(baseUrl, data, type)
 }
 
-export function getBlockExploreName(chainIdOverride?: number) {
+export function getBlockExploreName(chainIdOverride?: number): string {
   const chainId = chainIdOverride || ChainId.BSC
+  if (chainId === NonEVMChainId.SOLANA) {
+    return getGlobalSolanaExplorer().name
+  }
   const chain = UNIFIED_CHAINS.find((c) => c.id === chainId)
 
   return (

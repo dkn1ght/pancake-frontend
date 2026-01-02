@@ -11,6 +11,7 @@ import { VercelToolbar } from 'components/VercelToolbar'
 import { useAccountEventListener } from 'hooks/useAccountEventListener'
 import useEagerConnect from 'hooks/useEagerConnect'
 import useLockedEndNotification from 'hooks/useLockedEndNotification'
+import { useInitSolanaExplorer } from 'hooks/useInitSolanaExplorer'
 import useSentryUser from 'hooks/useSentryUser'
 import useThemeCookie from 'hooks/useThemeCookie'
 import useUserAgent from 'hooks/useUserAgent'
@@ -79,6 +80,7 @@ function GlobalHooks() {
   useInitNotificationsClient()
   useWalletConnectRouterSync()
   useEmbeddedSmartAccountConnectorV2()
+  useInitSolanaExplorer()
   return null
 }
 
