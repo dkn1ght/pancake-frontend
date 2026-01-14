@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { AutoColumn, Card, CardBody, Grid, useModal } from '@pancakeswap/uikit'
 import { useWaitForTransactionReceipt } from 'wagmi'
 import { useAccountActiveChain } from 'hooks/useAccountActiveChain'
@@ -49,7 +49,7 @@ const CreateStableSwapFormInner = () => {
     data: receipt,
   } = useWaitForTransactionReceipt({
     chainId,
-    hash: '0x4b8beb6b8b7aa8e1c208fb6b25616d86b38f062d48e62b71b6f54fc014b5d47a',
+    hash: txHash,
   })
 
   const poolId = getPoolIdFromReceipt(receipt)

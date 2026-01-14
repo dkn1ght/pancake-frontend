@@ -63,7 +63,7 @@ export const parseSwapTradeContext = (
       const newRoute = SmartRouter.buildBaseRoute([...section], poolIn, poolOut)
 
       const swap: SwapSection = {
-        type: type,
+        type,
         poolIn,
         poolOut,
         isFirstSection,
