@@ -1,6 +1,6 @@
 import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
-import { ChevronDownIcon, ChevronUpIcon, Flex, Text, useMatchBreakpoints, FeeTier } from '@pancakeswap/uikit'
+import { ChevronDownIcon, ChevronUpIcon, Flex, FlexGap, Text, useMatchBreakpoints, FeeTier } from '@pancakeswap/uikit'
 import { TokenPairLogo } from 'components/TokenImage'
 import { unwrappedToken } from '@pancakeswap/tokens'
 import { InfinityFeeTierBreakdown } from 'components/FeeTierBreakdown'
@@ -9,6 +9,7 @@ import { MerklTag } from 'components/Merkl/MerklTag'
 import { IncentraTag } from 'components/Incentra/IncentraTag'
 import { useHookByPoolId } from 'hooks/infinity/useHooksList'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
+import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTranslation } from '@pancakeswap/localization'
 import { useCallback, useMemo, useState } from 'react'
 import { useExtraInfinityPositionInfo, useExtraV3PositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
@@ -17,7 +18,11 @@ import { useAccount } from 'wagmi'
 import dayjs from 'dayjs'
 import { Address } from 'viem'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import type { UnifiedCurrency, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
+import { CurrencyLogo, Bound } from '@pancakeswap/widgets-internal'
+import { Tooltips } from 'components/Tooltips'
+import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { PriceRangeDisplay } from 'views/PoolDetail/components/ProtocolPositionsTables/PriceRangeDisplay'
 import {
   calculateTickBasedPriceRange,
@@ -26,7 +31,6 @@ import {
   calculateTickLimits,
   getTickSpacing,
 } from 'views/PoolDetail/utils'
-import { Bound } from '@pancakeswap/widgets-internal'
 import {
   InfinityBinPositionDetail,
   InfinityCLPositionDetail,
@@ -155,7 +159,10 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
     hookData,
     chainId,
     earnings,
-    depositRatio,
+    amount0,
+    amount1,
+    price0Usd,
+    price1Usd,
     priceRangeDisplay,
   } = usePositionData({
     position,
@@ -248,20 +255,64 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
               showPercentages={priceRangeDisplay.showPercentages}
               maxWidth="180px"
             />
-          ) : ![Protocol.STABLE, Protocol.V2].includes(position.protocol) ? (
-            <RangeTag removed={removed} outOfRange={outOfRange} protocol={position.protocol} />
-          ) : null}
+          ) : [Protocol.V2, Protocol.STABLE].includes(position.protocol) ? (
+            <Text fontSize="12px" color="textSubtle" textTransform="uppercase">
+              {t('Full Range')}
+            </Text>
+          ) : (
+            <Text fontSize="12px" color="textSubtle">
+              -
+            </Text>
+          )}
         </Cell>
         <Cell align="right">
           <Flex flexDirection="column" alignItems="flex-end">
-            <Text bold fontSize="14px">
-              ${totalPriceUSD.toFixed(2)}
-            </Text>
-            {depositRatio ? (
-              <Text fontSize="12px" color="textSubtle">
-                {depositRatio}
+            <Tooltips
+              content={
+                <FlexGap flexDirection="column" alignItems="flex-start" gap="8px">
+                  <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                    <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                      <FlexGap alignItems="center" gap="8px">
+                        {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
+                        <Text fontSize="14px" bold>
+                          {currency0?.symbol ?? '-'}
+                        </Text>
+                      </FlexGap>
+                      <Text fontSize="14px" bold>
+                        {amount0 ? formatAmount(parseFloat(amount0.toExact())) : '-'}
+                      </Text>
+                    </FlexGap>
+                    <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                      {amount0 && typeof price0Usd === 'number'
+                        ? `~${formatDollarAmount(parseFloat(amount0.toExact()) * price0Usd)}`
+                        : '$0.00'}
+                    </Text>
+                  </FlexGap>
+                  <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                    <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                      <FlexGap alignItems="center" gap="8px">
+                        {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
+                        <Text fontSize="14px" bold>
+                          {currency1?.symbol ?? '-'}
+                        </Text>
+                      </FlexGap>
+                      <Text fontSize="14px" bold>
+                        {amount1 ? formatAmount(parseFloat(amount1.toExact())) : '-'}
+                      </Text>
+                    </FlexGap>
+                    <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                      {amount1 && typeof price1Usd === 'number'
+                        ? `~${formatDollarAmount(parseFloat(amount1.toExact()) * price1Usd)}`
+                        : '$0.00'}
+                    </Text>
+                  </FlexGap>
+                </FlexGap>
+              }
+            >
+              <Text bold fontSize="14px">
+                ${totalPriceUSD.toFixed(2)}
               </Text>
-            ) : null}
+            </Tooltips>
           </Flex>
         </Cell>
         <Cell align="right">
@@ -594,10 +645,8 @@ function usePositionData({
     return null
   }, [position.protocol, chainId, v3Earnings, infinityCLEarnings.data, infinityBinEarnings.data])
 
-  const depositRatio = useMemo(() => {
-    if (!amount0 || !amount1) return null
-    return `${displayTokenReserve(amount0)} / ${displayTokenReserve(amount1)}`
-  }, [amount0, amount1])
+  const { data: price0Usd } = useCurrencyUsdPrice(resolvedCurrency0, { enabled: !!resolvedCurrency0 })
+  const { data: price1Usd } = useCurrencyUsdPrice(resolvedCurrency1, { enabled: !!resolvedCurrency1 })
 
   const priceRangeDisplay = useMemo(() => {
     if ([Protocol.STABLE, Protocol.V2].includes(position.protocol)) {
@@ -665,7 +714,10 @@ function usePositionData({
     hookData,
     chainId,
     earnings,
-    depositRatio,
+    amount0,
+    amount1,
+    price0Usd,
+    price1Usd,
     priceRangeDisplay,
   }
 }
