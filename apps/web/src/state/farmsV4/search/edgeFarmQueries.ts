@@ -51,7 +51,7 @@ function getPoolId(farm: UniversalFarmConfig) {
   if (farm.protocol === 'stable') {
     return farm.stableSwapAddress
   }
-  if (farm.protocol === 'infinityCl' || farm.protocol === 'infinityBin') {
+  if (farm.protocol === 'infinityCl' || farm.protocol === 'infinityBin' || farm.protocol === 'infinityStable') {
     return farm.poolId
   }
   throw new Error(`Unsupported protocol: ${farm.protocol}`)

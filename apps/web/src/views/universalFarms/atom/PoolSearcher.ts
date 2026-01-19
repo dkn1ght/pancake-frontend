@@ -152,6 +152,9 @@ export class PoolSearcher extends Emitter<PoolSearchEvent> {
     const checkWhiteList = isInWhitelist(this.tokensMap)
     const allResults = await this.fetch(query, useShowTestnet)
     const filtered = this.filter(allResults, query)
+
+    console.log('filtered pools ', filtered)
+
     for (const farm of filtered) {
       farm.inWhitelist = checkWhiteList(farm)
     }

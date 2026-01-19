@@ -30,6 +30,10 @@ export const usePoolProtocols = () => {
         label: isMobile ? t('SS') : t('StableSwap'),
         value: Protocol.STABLE,
       },
+      {
+        label: 'IS',
+        value: Protocol.InfinitySTABLE,
+      },
     ],
     [isMobile, t],
   )
