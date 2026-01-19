@@ -39,6 +39,8 @@ import {
   CardHeader as StyledCardHeader,
   useSelectedProtocols,
   PositionCard,
+  PositionsTable,
+  PositionsList,
 } from './components'
 import { useFilterToQueries } from './hooks/useFilterToQueries'
 import { useInfinityPositions } from './hooks/useInfinityPositions'
@@ -248,6 +250,14 @@ export const PositionPage = () => {
     return allPositionList.slice(0, cursorVisible)
   }, [allPositionList, cursorVisible])
 
+  const poolLengthMap = useMemo(
+    () => ({
+      ...v3PoolsLength,
+      ...v2PoolsLength,
+    }),
+    [v3PoolsLength, v2PoolsLength],
+  )
+
   const mainSection = useMemo(() => {
     if (!account && !solanaAccount) {
       return <EmptyListPlaceholder text={t('Please Connect Wallet to view positions.')} />
@@ -281,20 +291,23 @@ export const PositionPage = () => {
             </Text>
           </>
         )}
-        {visibleList.map((pos) => (
-          <PositionCard
-            key={getPositionKey(pos)}
-            data={pos}
-            poolLength={
-              pos.protocol === Protocol.V3
-                ? v3PoolsLength[pos.chainId]
-                : pos.protocol === Protocol.V2
-                ? v2PoolsLength[pos.pair.chainId]
-                : undefined
-            }
-            allInfinityPositions={allInfinityPositions}
-          />
-        ))}
+        {!isAnyLoading && visibleList.length > 0 && (
+          <>
+            {isMobile ? (
+              <PositionsList
+                positions={visibleList}
+                poolLengthMap={poolLengthMap}
+                allInfinityPositions={allInfinityPositions}
+              />
+            ) : (
+              <PositionsTable
+                positions={visibleList}
+                poolLengthMap={poolLengthMap}
+                allInfinityPositions={allInfinityPositions}
+              />
+            )}
+          </>
+        )}
       </>
     )
   }, [
@@ -303,13 +316,13 @@ export const PositionPage = () => {
     v3Loading,
     v2Loading,
     stableLoading,
+    solanaLoading,
     visibleList,
     t,
-    v3PoolsLength,
-    v2PoolsLength,
+    poolLengthMap,
     allInfinityPositions,
     solanaAccount,
-    solanaLoading,
+    isMobile,
   ])
 
   useEffect(() => {
