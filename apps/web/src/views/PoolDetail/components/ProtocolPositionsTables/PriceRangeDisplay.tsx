@@ -2,9 +2,9 @@ import { Flex, FlexGap, Text } from '@pancakeswap/uikit'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import styled from 'styled-components'
 
-const PriceRangeContainer = styled.div<{ $maxWidth?: string }>`
+const PriceRangeContainer = styled.div`
   position: relative;
-  width: ${({ $maxWidth }) => $maxWidth ?? '180px'};
+  width: 100%;
   height: 20px;
   display: flex;
   align-items: center;
@@ -90,7 +90,7 @@ const RangeMarker = styled.div<{ position: number; disabled?: boolean }>`
   z-index: 2;
 `
 
-const PercentageText = styled(Text)<{ isNegative?: boolean }>`
+const PercentageText = styled(Text)`
   color: ${({ theme }) => theme.colors.textSubtle};
   font-size: 12px;
   font-weight: 400;
@@ -142,6 +142,14 @@ const PriceContainer = styled.div<{ leftPosition: number; rightPosition: number;
     left: ${({ rightPosition }) => rightPosition}%;
     transform: translateX(-50%);
   }
+`
+
+const BarWrapper = styled.div<{ $maxWidth?: string }>`
+  width: 100%;
+  max-width: ${({ $maxWidth }) => $maxWidth};
+  margin-bottom: 4px;
+  margin-left: auto;
+  margin-right: auto;
 `
 
 interface PriceRangeDisplayProps {
@@ -354,10 +362,12 @@ export const PriceRangeDisplay: React.FC<PriceRangeDisplayProps> = ({
     if (!hasOverflow) {
       // Original behavior - percentages at the edges
       return (
-        <FlexGap alignItems="center" justifyContent="space-between" width="100%" maxWidth={maxWidth} mb="4px">
-          <PercentageText>{minPercentage}</PercentageText>
-          <PercentageText>{maxPercentage}</PercentageText>
-        </FlexGap>
+        <BarWrapper $maxWidth={maxWidth}>
+          <FlexGap alignItems="center" justifyContent="space-between" width="100%">
+            <PercentageText>{minPercentage}</PercentageText>
+            <PercentageText>{maxPercentage}</PercentageText>
+          </FlexGap>
+        </BarWrapper>
       )
     }
 
@@ -382,19 +392,21 @@ export const PriceRangeDisplay: React.FC<PriceRangeDisplayProps> = ({
     if (!hasOverflow) {
       // Original behavior - prices at the edges with dash
       return (
-        <FlexGap alignItems="center" gap="8px" mb="2px" width="100%" maxWidth={maxWidth}>
-          <Flex alignItems="center" justifyContent="space-between" width="100%">
-            <Text fontSize="16px" bold>
-              {displayMinPrice}
-            </Text>
-            <Text fontSize="16px" bold>
-              -
-            </Text>
-            <Text fontSize="16px" bold>
-              {displayMaxPrice}
-            </Text>
-          </Flex>
-        </FlexGap>
+        <BarWrapper $maxWidth={maxWidth} style={{ marginBottom: '2px' }}>
+          <FlexGap alignItems="center" gap="8px" width="100%">
+            <Flex alignItems="center" justifyContent="space-between" width="100%">
+              <Text fontSize="16px" bold>
+                {displayMinPrice}
+              </Text>
+              <Text fontSize="16px" bold>
+                -
+              </Text>
+              <Text fontSize="16px" bold>
+                {displayMaxPrice}
+              </Text>
+            </Flex>
+          </FlexGap>
+        </BarWrapper>
       )
     }
 
@@ -426,9 +438,9 @@ export const PriceRangeDisplay: React.FC<PriceRangeDisplayProps> = ({
 
       {/* Price range bar */}
       {showPercentages && (
-        <Flex width="100%" maxWidth={maxWidth} justifyContent="center" mb="4px" ml="auto" mr="auto">
-          <PriceRangeContainer $maxWidth={maxWidth}>{renderBar()}</PriceRangeContainer>
-        </Flex>
+        <BarWrapper $maxWidth={maxWidth}>
+          <PriceRangeContainer>{renderBar()}</PriceRangeContainer>
+        </BarWrapper>
       )}
 
       {/* Percentage display below the range bar */}

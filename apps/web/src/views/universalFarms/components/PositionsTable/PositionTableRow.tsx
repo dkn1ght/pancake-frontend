@@ -19,8 +19,9 @@ import dayjs from 'dayjs'
 import { Address } from 'viem'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
-import type { UnifiedCurrency, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
-import { CurrencyLogo, Bound } from '@pancakeswap/widgets-internal'
+import type { UnifiedCurrency, UnifiedCurrencyAmount, Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
+import type { Currency } from '@pancakeswap/sdk'
+import { CurrencyLogo } from '@pancakeswap/widgets-internal'
 import { Tooltips } from 'components/Tooltips'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { PriceRangeDisplay } from 'views/PoolDetail/components/ProtocolPositionsTables/PriceRangeDisplay'
@@ -56,7 +57,6 @@ import {
 import { InfinityPositionActions } from '../PositionActions/InfinityPositionActions'
 import { V3PositionActions } from '../PositionActions/V3PositionActions'
 import { V2PositionActions } from '../PositionActions/V2PositionActions'
-import { ModifyStakeActions } from '../PositionActions/StakeActions'
 
 type PositionTableRowProps = {
   position: UnifiedPositionDetail
@@ -202,7 +202,7 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
               />
             ) : null}
             <PoolInfo>
-              <Flex alignItems="center" gap="8px">
+              <FlexGap alignItems="center" gap="8px">
                 {currency0 && currency1 ? (
                   <>
                     <Text bold fontSize="14px">
@@ -219,8 +219,8 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
                     {t('Loading')}...
                   </Text>
                 )}
-              </Flex>
-              <Flex alignItems="center" gap="4px" flexWrap="wrap">
+              </FlexGap>
+              <FlexGap alignItems="center" gap="4px" flexWrap="wrap">
                 {isInfinityProtocol(position.protocol) ? (
                   <InfinityFeeTierBreakdown
                     poolId={(pool as InfinityPoolInfo)?.poolId}
@@ -237,7 +237,7 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
                 )}
                 <MerklTag poolAddress={pool?.lpAddress} />
                 <IncentraTag poolAddress={pool?.lpAddress} />
-              </Flex>
+              </FlexGap>
             </PoolInfo>
           </PoolCell>
         </Cell>
@@ -494,9 +494,11 @@ function usePositionData({
     return undefined
   }, [infinityInfo.amount1, v3Info.position?.amount1, position])
 
+  const shouldFetchUsdPrice = !isSolana(chainId)
+
   const totalPriceUSD = useTotalPriceUSD({
-    currency0: resolvedCurrency0,
-    currency1: resolvedCurrency1,
+    currency0: shouldFetchUsdPrice ? (resolvedCurrency0 as unknown as CoreCurrency) : undefined,
+    currency1: shouldFetchUsdPrice ? (resolvedCurrency1 as unknown as CoreCurrency) : undefined,
     amount0,
     amount1,
   })
@@ -557,7 +559,7 @@ function usePositionData({
         <V2PositionActions
           data={v2Position}
           chainId={chainId}
-          lpAddress={pool.lpAddress}
+          lpAddress={pool.lpAddress || v2Position.pair.liquidityToken.address}
           pid={pool.pid}
           isStaked={v2Position.isStaked}
           tvlUsd={pool.tvlUsd}
@@ -570,7 +572,18 @@ function usePositionData({
     if (position.protocol === Protocol.STABLE && pool && 'lpAddress' in pool) {
       const stablePosition = position as StableLPDetail
       const chainId = getPositionChainId(position)
-      return <ModifyStakeActions pair={stablePosition.pair} />
+      return (
+        <V2PositionActions
+          data={stablePosition}
+          chainId={chainId}
+          lpAddress={pool.lpAddress || stablePosition.pair.liquidityToken.address}
+          pid={pool.pid}
+          isStaked={stablePosition.isStaked}
+          tvlUsd={pool.tvlUsd}
+          poolInfo={pool as any}
+          isFarmLive
+        />
+      )
     }
 
     return null
@@ -645,8 +658,14 @@ function usePositionData({
     return null
   }, [position.protocol, chainId, v3Earnings, infinityCLEarnings.data, infinityBinEarnings.data])
 
-  const { data: price0Usd } = useCurrencyUsdPrice(resolvedCurrency0, { enabled: !!resolvedCurrency0 })
-  const { data: price1Usd } = useCurrencyUsdPrice(resolvedCurrency1, { enabled: !!resolvedCurrency1 })
+  const evmCurrency0 = shouldFetchUsdPrice ? (resolvedCurrency0 as unknown as Currency) : undefined
+  const evmCurrency1 = shouldFetchUsdPrice ? (resolvedCurrency1 as unknown as Currency) : undefined
+  const { data: price0Usd } = useCurrencyUsdPrice(evmCurrency0, {
+    enabled: Boolean(evmCurrency0),
+  })
+  const { data: price1Usd } = useCurrencyUsdPrice(evmCurrency1, {
+    enabled: Boolean(evmCurrency1),
+  })
 
   const priceRangeDisplay = useMemo(() => {
     if ([Protocol.STABLE, Protocol.V2].includes(position.protocol)) {
@@ -655,14 +674,14 @@ function usePositionData({
 
     if (position.protocol === Protocol.InfinityBIN) {
       const binPosition = position as InfinityBinPositionDetail
-      const binPool = pool as InfinityPoolInfo
-      if (!binPool || !binPosition.minBinId || !binPosition.maxBinId || !binPool.binStep) return null
+      const binStep = binPosition.poolKey?.parameters?.binStep
+      if (!binPosition.minBinId || !binPosition.maxBinId || !binStep) return null
 
       const priceRangeData = calculateBinBasedPriceRange(
         binPosition.minBinId,
         binPosition.maxBinId,
-        binPool.binStep,
-        binPool.activeId,
+        binStep,
+        binPosition.activeId,
         currency0,
         currency1,
       )
