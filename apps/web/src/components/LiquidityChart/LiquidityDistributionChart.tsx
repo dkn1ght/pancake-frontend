@@ -1,9 +1,9 @@
 import { useTheme } from '@pancakeswap/hooks'
-import { Box, Flex, Spinner } from '@pancakeswap/uikit'
+import { Box, Flex, FlexGap, Spinner, Text } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { useTranslation } from '@pancakeswap/localization'
 import { useCallback, useMemo, useState } from 'react'
-import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import styled from 'styled-components'
 import { LiquidityChartData } from './useLiquidityChartData'
 
@@ -69,14 +69,14 @@ const CustomTooltip = ({ active, payload }: { active?: boolean; payload?: any[] 
         padding: '12px',
       }}
     >
-      <Flex flexDirection="column" gap="4px">
-        <Box fontSize="12px" color="textSubtle">
+      <FlexGap flexDirection="column" gap="4px">
+        <Text fontSize="12px" color="textSubtle">
           {t('Price')}: {formatAmount(data.price0, { precision: 6 })}
-        </Box>
-        <Box fontSize="12px" color="textSubtle">
+        </Text>
+        <Text fontSize="12px" color="textSubtle">
           {t('Liquidity')}: {formatAmount(data.activeLiquidity, { precision: 2 })}
-        </Box>
-      </Flex>
+        </Text>
+      </FlexGap>
     </Box>
   )
 }
@@ -89,7 +89,6 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
 }) => {
   const { theme } = useTheme()
   const [zoomLevel, setZoomLevel] = useState(DEFAULT_ZOOM_LEVEL)
-  const [activeIndex, setActiveIndex] = useState<number | undefined>()
 
   const zoomedData = useMemo(() => {
     if (!data?.length) return undefined
@@ -125,55 +124,55 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
   return (
     <ChartContainer height={`${height}px`}>
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart
+        <AreaChart
           data={zoomedData}
           margin={{
-            top: compact ? 10 : 20,
-            right: compact ? 10 : 20,
-            left: compact ? 10 : 20,
-            bottom: compact ? 40 : 60,
-          }}
-          onMouseMove={(state) => {
-            if (state?.activePayload?.[0]?.payload) {
-              setActiveIndex(state.activeTooltipIndex)
-            }
-          }}
-          onMouseLeave={() => {
-            setActiveIndex(undefined)
+            top: compact ? 5 : 20,
+            right: compact ? 5 : 20,
+            left: compact ? 5 : 20,
+            bottom: compact ? 20 : 40,
           }}
         >
+          <defs>
+            <linearGradient id="liquidityGradient" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor={theme.colors.secondary} stopOpacity={0.4} />
+              <stop offset="100%" stopColor={theme.colors.secondary} stopOpacity={0.05} />
+            </linearGradient>
+          </defs>
           <XAxis
             dataKey="price0"
             axisLine={false}
             tickLine={false}
-            tick={{ fontSize: 12, fill: theme.colors.textSubtle }}
-            tickFormatter={(value) => formatAmount(value, { precision: 2 }) ?? ''}
+            tick={{ fontSize: compact ? 10 : 12, fill: theme.colors.textSubtle }}
+            tickFormatter={(value) => formatAmount(value, { precision: compact ? 4 : 2 }) ?? ''}
+            interval="preserveStartEnd"
+            minTickGap={compact ? 30 : 50}
           />
-          <YAxis
-            axisLine={false}
-            tickLine={false}
-            tick={{ fontSize: 12, fill: theme.colors.textSubtle }}
-            tickFormatter={(value) => {
-              if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`
-              if (value >= 1000) return `${(value / 1000).toFixed(1)}K`
-              return value.toFixed(0)
-            }}
-            orientation="right"
-            width={60}
-            tickMargin={10}
+          {!compact && (
+            <YAxis
+              axisLine={false}
+              tickLine={false}
+              tick={{ fontSize: 12, fill: theme.colors.textSubtle }}
+              tickFormatter={(value) => {
+                if (value >= 1000000) return `${(value / 1000000).toFixed(1)}M`
+                if (value >= 1000) return `${(value / 1000).toFixed(1)}K`
+                return value.toFixed(0)
+              }}
+              orientation="right"
+              width={60}
+              tickMargin={10}
+            />
+          )}
+          <Tooltip content={<CustomTooltip />} cursor={{ stroke: theme.colors.textSubtle, strokeDasharray: '3 3' }} />
+          <Area
+            type="monotone"
+            dataKey="activeLiquidity"
+            stroke={theme.colors.secondary}
+            strokeWidth={2}
+            fill="url(#liquidityGradient)"
+            isAnimationActive={false}
           />
-          <Tooltip content={<CustomTooltip />} cursor={{ fill: 'transparent' }} />
-          <Bar dataKey="activeLiquidity" isAnimationActive={false} radius={compact ? 8 : 16}>
-            {zoomedData?.map((entry, index) => (
-              <Cell
-                key={`cell-${entry.index}`}
-                fill={entry.isCurrent ? theme.colors.secondary : theme.colors.primary}
-                fillOpacity={activeIndex === undefined ? 1 : activeIndex === index ? 1 : 0.3}
-                style={{ transition: 'fill-opacity 0.2s ease' }}
-              />
-            ))}
-          </Bar>
-        </BarChart>
+        </AreaChart>
       </ResponsiveContainer>
       {!compact && (
         <ControlsWrapper>

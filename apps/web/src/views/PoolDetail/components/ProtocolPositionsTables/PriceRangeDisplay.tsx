@@ -179,29 +179,41 @@ export const PriceRangeDisplay: React.FC<PriceRangeDisplayProps> = ({
 }) => {
   // Convert prices to numbers for comparison
   const currentPriceNum = currentPrice ? parseFloat(currentPrice) : null
-  const minPriceNum = parseFloat(minPrice)
-  const maxPriceNum = parseFloat(maxPrice)
+  const minPriceNum = minPrice === '-' || minPrice === 'NaN' ? NaN : parseFloat(minPrice)
+  const maxPriceNum = maxPrice === '-' || maxPrice === '∞' || maxPrice === 'NaN' ? NaN : parseFloat(maxPrice)
 
-  // Validate price range
-  if (minPriceNum >= maxPriceNum) {
+  // Validate price range - skip if prices are invalid
+  if (!Number.isNaN(minPriceNum) && !Number.isNaN(maxPriceNum) && minPriceNum >= maxPriceNum) {
     console.warn('Invalid price range: minPrice should be less than maxPrice')
   }
 
-  // Check if current price is out of range
-  const isOverflowLeft = currentPriceNum !== null && currentPriceNum < minPriceNum
-  const isOverflowRight = currentPriceNum !== null && currentPriceNum > maxPriceNum
+  // Check if current price is out of range - skip if prices are invalid
+  const isOverflowLeft =
+    currentPriceNum !== null &&
+    !Number.isNaN(minPriceNum) &&
+    !Number.isNaN(maxPriceNum) &&
+    currentPriceNum < minPriceNum
+  const isOverflowRight =
+    currentPriceNum !== null &&
+    !Number.isNaN(minPriceNum) &&
+    !Number.isNaN(maxPriceNum) &&
+    currentPriceNum > maxPriceNum
   const hasOverflow = outOfRange && (isOverflowLeft || isOverflowRight)
 
   // Calculate display values and positions
   const displayMinPrice =
-    minPrice !== '0'
+    minPrice === '-' || minPrice === 'NaN'
+      ? '-'
+      : minPrice !== '0'
       ? formatNumber(
           minPrice,
           Number(minPrice) < 1 ? { maximumDecimalTrailingZeroes: 4 } : { maxDecimalDisplayDigits: 4 },
         )
       : '0'
   const displayMaxPrice =
-    maxPrice !== '∞'
+    maxPrice === '-' || maxPrice === 'NaN'
+      ? '-'
+      : maxPrice !== '∞'
       ? formatNumber(
           maxPrice,
           Number(maxPrice) < 1 ? { maximumDecimalTrailingZeroes: 4 } : { maxDecimalDisplayDigits: 4 },
@@ -224,7 +236,7 @@ export const PriceRangeDisplay: React.FC<PriceRangeDisplayProps> = ({
   // Minimum width for the main range (colored segment) in percentage
   const MIN_RANGE_WIDTH = 35 + EXTRA_DISTANCE
 
-  if (hasOverflow && currentPriceNum !== null) {
+  if (hasOverflow && currentPriceNum !== null && !Number.isNaN(minPriceNum) && !Number.isNaN(maxPriceNum)) {
     if (isOverflowLeft) {
       const totalRange = maxPriceNum - currentPriceNum
       const graySegmentWidth = ((minPriceNum - currentPriceNum) / totalRange) * 100

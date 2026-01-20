@@ -80,7 +80,7 @@ const Row = styled.tr<{ $expanded?: boolean }>`
 `
 
 const Cell = styled.td<{ align?: 'left' | 'center' | 'right' }>`
-  padding: 20px 16px;
+  padding: 8px;
   text-align: ${({ align }) => align || 'left'};
   vertical-align: middle;
 
@@ -205,7 +205,7 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
               <FlexGap alignItems="center" gap="8px">
                 {currency0 && currency1 ? (
                   <>
-                    <Text bold fontSize="14px">
+                    <Text bold>
                       {currency0.symbol} / {currency1.symbol}
                     </Text>
                     {'tokenId' in position && position.tokenId && (
@@ -354,7 +354,16 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, po
       {expanded && showExpandable && (
         <ExpandedRow>
           <ExpandedCell colSpan={6}>
-            <ExpandedRowContent position={position} pool={pool} />
+            <ExpandedRowContent
+              position={position}
+              pool={pool}
+              currency0={currency0 as any}
+              currency1={currency1 as any}
+              totalLiquidityUSD={totalPriceUSD}
+              lpApr={0}
+              farmApr={0}
+              totalApr={0}
+            />
           </ExpandedCell>
         </ExpandedRow>
       )}

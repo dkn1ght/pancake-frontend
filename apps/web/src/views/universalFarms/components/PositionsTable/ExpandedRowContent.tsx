@@ -1,87 +1,222 @@
 import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
-import { Box, Flex, Grid, Skeleton, Text } from '@pancakeswap/uikit'
-import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
 import { useTranslation } from '@pancakeswap/localization'
-import { useCallback, useMemo } from 'react'
+import { Currency } from '@pancakeswap/swap-sdk-core'
+import {
+  AddIcon,
+  Box,
+  Button,
+  Flex,
+  FlexGap,
+  MinusIcon,
+  OpenNewIcon,
+  Skeleton,
+  SwapVertIcon,
+  Text,
+} from '@pancakeswap/uikit'
+import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
+import { formatNumber } from '@pancakeswap/utils/formatNumber'
+import { CurrencyLogo } from 'components/Logo'
+import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
+import dayjs from 'dayjs'
+import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
+import { useUnclaimedFarmRewardsUSDByPoolId, useUnclaimedFarmRewardsUSDByTokenId } from 'hooks/infinity/useFarmReward'
+import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
+import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
+import { useMemo, useState } from 'react'
 import { useExtraInfinityPositionInfo, useExtraV3PositionInfo } from 'state/farmsV4/hooks'
 import {
   InfinityBinPositionDetail,
   InfinityCLPositionDetail,
   PositionDetail,
   UnifiedPositionDetail,
-  SolanaV3PositionDetail,
+  StableLPDetail,
+  V2LPDetail,
 } from 'state/farmsV4/state/accountPositions/type'
-import { PoolInfo } from 'state/farmsV4/state/type'
-import { isInfinityProtocol } from 'utils/protocols'
+import type { PoolInfo } from 'state/farmsV4/state/type'
 import styled from 'styled-components'
-import { formatNumber } from '@pancakeswap/utils/formatNumber'
+import { isInfinityProtocol } from 'utils/protocols'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import { useV3CakeEarning } from 'views/universalFarms/hooks/useCakeEarning'
+import {
+  useInfinityBinPositionApr,
+  useInfinityCLPositionApr,
+  useV2PositionApr,
+  useV3PositionApr,
+} from 'views/universalFarms/hooks/usePositionAPR'
+import { useAccount } from 'wagmi'
 import { isSolana } from '@pancakeswap/chains'
+import { formatAmount as formatCurrencyAmount } from '@pancakeswap/utils/formatFractions'
 
 type ExpandedRowContentProps = {
   position: UnifiedPositionDetail
   pool?: PoolInfo | null
+  currency0?: Currency
+  currency1?: Currency
+  totalLiquidityUSD?: number
+  lpApr?: number
+  farmApr?: number
+  totalApr?: number
+  onAddLiquidity?: () => void
+  onRemoveLiquidity?: () => void
+  onHarvest?: () => void
+  onViewDetails?: () => void
 }
 
 const Container = styled(Box)`
-  padding: 24px;
-  background: ${({ theme }) => theme.colors.background};
+  padding: 16px 24px;
+  background: ${({ theme }) => theme.card.background};
+  border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
 `
 
-const Section = styled(Box)`
-  margin-bottom: 24px;
-
-  &:last-child {
-    margin-bottom: 0;
-  }
+const MainContent = styled(Flex)`
+  gap: 6px;
+  flex-wrap: wrap;
 `
 
-const SectionTitle = styled(Text)`
-  font-size: 14px;
+const Column = styled(Box)<{ $hasBorder?: boolean; $flex?: string; $minWidth?: string }>`
+  padding: 16px;
+  border-right: ${({ $hasBorder, theme }) => ($hasBorder ? `1px solid ${theme.colors.cardBorder}` : 'none')};
+  border-radius: 16px;
+  flex: ${({ $flex }) => $flex || 'none'};
+  min-width: ${({ $minWidth }) => $minWidth || 'auto'};
+`
+
+const ColumnHeader = styled(Text)`
+  font-size: 16px;
   font-weight: 600;
-  margin-bottom: 12px;
   color: ${({ theme }) => theme.colors.text};
+  margin-bottom: 8px;
 `
 
-const InfoGrid = styled(Grid)`
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-`
-
-const InfoItem = styled(Box)`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`
-
-const InfoLabel = styled(Text)`
+const SectionLabel = styled(Text)`
   font-size: 12px;
   color: ${({ theme }) => theme.colors.textSubtle};
+  letter-spacing: 0.12px;
+  margin-bottom: 4px;
 `
 
-const InfoValue = styled(Text)`
-  font-size: 14px;
+const TokenRow = styled(Flex)`
+  gap: 8px;
+  align-items: flex-start;
+`
+
+const TokenValue = styled(Text)`
+  font-size: 12px;
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text};
+  letter-spacing: 0.12px;
 `
 
-const ErrorMessage = styled(Text)`
-  color: ${({ theme }) => theme.colors.failure};
+const TokenUsdValue = styled(Text)`
   font-size: 12px;
-  padding: 12px;
-  background: ${({ theme }) => theme.colors.backgroundAlt};
-  border-radius: 8px;
-  border: 1px solid ${({ theme }) => theme.colors.failure};
+  color: ${({ theme }) => theme.colors.textSubtle};
+  letter-spacing: 0.12px;
 `
 
-const SkeletonWrapper = styled(Box)`
-  padding: 12px 0;
+const AprLabel = styled(Text)`
+  font-size: 12px;
+  color: ${({ theme }) => theme.colors.textSubtle};
+  letter-spacing: 0.12px;
 `
 
-export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({ position, pool }) => {
+const AprValue = styled(Text)`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text};
+  letter-spacing: 0.12px;
+  margin-left: 12px;
+`
+
+const CurrentPriceLabel = styled(Text)`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.secondary};
+  letter-spacing: 0.24px;
+  text-transform: uppercase;
+`
+
+const CurrentPriceValue = styled(Text)`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text};
+  letter-spacing: 0.12px;
+`
+
+const CurrentPriceUnit = styled(Text)`
+  font-size: 12px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.primary};
+  letter-spacing: 0.12px;
+  margin-left: 4px;
+`
+
+const ActionButtonsContainer = styled(Flex)`
+  gap: 8px;
+  justify-content: flex-end;
+  margin-top: 26px;
+`
+
+const ChartContainer = styled(Box)`
+  margin: 8px 0;
+  height: 120px;
+`
+
+const safeParseFloat = (value: string | number | undefined): number => {
+  if (value === undefined || value === null) return 0
+  const parsed = typeof value === 'string' ? parseFloat(value) : value
+  return Number.isNaN(parsed) ? 0 : parsed
+}
+
+export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
+  position,
+  pool,
+  currency0: propCurrency0,
+  currency1: propCurrency1,
+  totalLiquidityUSD = 0,
+  lpApr = 0,
+  farmApr = 0,
+  totalApr = 0,
+  onAddLiquidity,
+  onRemoveLiquidity,
+  onHarvest,
+  onViewDetails,
+}) => {
   const { t } = useTranslation()
-  const { chartData, chartLoading, chartError, priceRange, priceRangeLoading, tokenAmounts, tokenAmountsLoading } =
-    useExpandedData(position)
+  const [inverted, setInverted] = useState(false)
+  const { address } = useAccount()
+
+  const {
+    chartData,
+    chartLoading,
+    tokenAmounts,
+    currency0: hookCurrency0,
+    currency1: hookCurrency1,
+    currentPrice,
+    chainId,
+    poolId,
+    tokenId,
+    tickLower,
+    tickUpper,
+    v3Pool,
+    removed,
+  } = useExpandedData(position)
+
+  const currency0 = propCurrency0 ?? hookCurrency0
+  const currency1 = propCurrency1 ?? hookCurrency1
+
+  const { data: price0Usd } = useCurrencyUsdPrice(currency0 as Currency | undefined)
+  const { data: price1Usd } = useCurrencyUsdPrice(currency1 as Currency | undefined)
+
+  const amount0Usd = useMemo(() => {
+    if (!tokenAmounts?.amount0 || !price0Usd) return 0
+    return parseFloat(tokenAmounts.amount0) * price0Usd
+  }, [tokenAmounts?.amount0, price0Usd])
+
+  const amount1Usd = useMemo(() => {
+    if (!tokenAmounts?.amount1 || !price1Usd) return 0
+    return parseFloat(tokenAmounts.amount1) * price1Usd
+  }, [tokenAmounts?.amount1, price1Usd])
 
   const showChart = useMemo(() => {
     return (
@@ -91,87 +226,198 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({ position
     )
   }, [position.protocol])
 
+  const priceUnit = useMemo(() => {
+    if (!currency0 || !currency1) return ''
+    return inverted ? `${currency1.symbol} per ${currency0.symbol}` : `${currency0.symbol} per ${currency1.symbol}`
+  }, [currency0, currency1, inverted])
+
+  const displayCurrentPrice = useMemo(() => {
+    if (!currentPrice) return '-'
+    const price = inverted && parseFloat(currentPrice) > 0 ? 1 / parseFloat(currentPrice) : parseFloat(currentPrice)
+    return formatNumber(price, { maxDecimalDisplayDigits: 6 })
+  }, [currentPrice, inverted])
+
+  // APR data (passed from parent)
+  const hasFarm = ('isStaked' in position && position.isStaked) || (farmApr ?? 0) > 0
+
+  // Fee data
+  const feeData = usePositionFeeData({
+    position,
+    chainId,
+    poolId,
+    tokenId,
+    currency0,
+    currency1,
+    tickLower,
+    tickUpper,
+    v3Pool,
+    removed,
+    address,
+    price0Usd,
+    price1Usd,
+  })
+
+  const totalEarnings = (feeData.lpFeesUSD ?? 0) + (feeData.farmRewardsUSD ?? 0)
+
   return (
     <Container>
-      <Section>
-        <SectionTitle>{t('Price Range')}</SectionTitle>
-        {priceRangeLoading ? (
-          <InfoGrid>
-            <InfoItem>
-              <Skeleton height={20} width={100} />
-            </InfoItem>
-            <InfoItem>
-              <Skeleton height={20} width={100} />
-            </InfoItem>
-            <InfoItem>
-              <Skeleton height={20} width={100} />
-            </InfoItem>
-          </InfoGrid>
-        ) : priceRange ? (
-          <InfoGrid>
-            <InfoItem>
-              <InfoLabel>{t('Min Price')}</InfoLabel>
-              <InfoValue>{priceRange.min}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>{t('Max Price')}</InfoLabel>
-              <InfoValue>{priceRange.max}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>{t('Current Price')}</InfoLabel>
-              <InfoValue>{priceRange.current}</InfoValue>
-            </InfoItem>
-          </InfoGrid>
-        ) : (
-          <Text color="textSubtle" fontSize="12px">
-            {t('Price range data not available')}
-          </Text>
-        )}
-      </Section>
+      <MainContent>
+        {/* Price Range Column - Chart only, no duplicate price range */}
+        <Column $hasBorder $flex="1" $minWidth="240px">
+          {showChart && (
+            <ChartContainer>
+              {chartLoading ? (
+                <Skeleton height={120} />
+              ) : chartData ? (
+                <LiquidityDistributionChart data={chartData} height={120} compact />
+              ) : null}
+            </ChartContainer>
+          )}
 
-      {showChart && (
-        <Section>
-          <SectionTitle>{t('Liquidity Distribution')}</SectionTitle>
-          {chartLoading ? (
-            <SkeletonWrapper>
-              <Skeleton height={250} />
-            </SkeletonWrapper>
-          ) : chartError ? (
-            <ErrorMessage>{t('Failed to load chart data')}</ErrorMessage>
-          ) : chartData ? (
-            <LiquidityDistributionChart data={chartData} height={250} compact />
-          ) : null}
-        </Section>
-      )}
+          <FlexGap flexDirection="column" gap="0px" mt="8px">
+            <CurrentPriceLabel>{t('Current Price')}</CurrentPriceLabel>
+            <Flex alignItems="center">
+              <CurrentPriceValue>{displayCurrentPrice}</CurrentPriceValue>
+              <CurrentPriceUnit>{priceUnit}</CurrentPriceUnit>
+              <Box
+                as="button"
+                ml="4px"
+                onClick={() => setInverted(!inverted)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <SwapVertIcon color="primary" width="18px" />
+              </Box>
+            </Flex>
+          </FlexGap>
+        </Column>
 
-      <Section>
-        <SectionTitle>{t('Position Details')}</SectionTitle>
-        {tokenAmountsLoading ? (
-          <InfoGrid>
-            <InfoItem>
-              <Skeleton height={20} width={120} />
-            </InfoItem>
-            <InfoItem>
-              <Skeleton height={20} width={120} />
-            </InfoItem>
-          </InfoGrid>
-        ) : tokenAmounts ? (
-          <InfoGrid>
-            <InfoItem>
-              <InfoLabel>{tokenAmounts.token0Symbol}</InfoLabel>
-              <InfoValue>{tokenAmounts.amount0}</InfoValue>
-            </InfoItem>
-            <InfoItem>
-              <InfoLabel>{tokenAmounts.token1Symbol}</InfoLabel>
-              <InfoValue>{tokenAmounts.amount1}</InfoValue>
-            </InfoItem>
-          </InfoGrid>
-        ) : (
-          <Text color="textSubtle" fontSize="12px">
-            {t('Token amounts not available')}
-          </Text>
+        {/* Liquidity Column */}
+        <Column $hasBorder $minWidth="150px">
+          <ColumnHeader>${totalLiquidityUSD.toFixed(2)}</ColumnHeader>
+          <FlexGap flexDirection="column" gap="4px">
+            <SectionLabel>{t('Deposit Ratio:')}</SectionLabel>
+            {tokenAmounts ? (
+              <FlexGap flexDirection="column" gap="4px">
+                <TokenRow>
+                  {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
+                  <FlexGap flexDirection="column" gap="0px">
+                    <TokenValue>
+                      {formatAmount(parseFloat(tokenAmounts.amount0))} {currency0?.symbol}
+                    </TokenValue>
+                    <TokenUsdValue>~{formatDollarAmount(amount0Usd)}</TokenUsdValue>
+                  </FlexGap>
+                </TokenRow>
+                <TokenRow>
+                  {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
+                  <FlexGap flexDirection="column" gap="0px">
+                    <TokenValue>
+                      {formatAmount(parseFloat(tokenAmounts.amount1))} {currency1?.symbol}
+                    </TokenValue>
+                    <TokenUsdValue>~{formatDollarAmount(amount1Usd)}</TokenUsdValue>
+                  </FlexGap>
+                </TokenRow>
+              </FlexGap>
+            ) : (
+              <Skeleton height={68} />
+            )}
+          </FlexGap>
+        </Column>
+
+        {/* Earnings Column */}
+        <Column $hasBorder $minWidth="130px">
+          <ColumnHeader>{formatDollarAmount(totalEarnings)}</ColumnHeader>
+          <FlexGap flexDirection="column" gap="12px">
+            <FlexGap flexDirection="column" gap="4px">
+              <SectionLabel>{t('LP Fees')}</SectionLabel>
+              <FlexGap flexDirection="column" gap="4px">
+                <TokenRow>
+                  {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
+                  <FlexGap flexDirection="column" gap="0px">
+                    <TokenValue>
+                      {feeData.fee0Amount ? formatAmount(feeData.fee0Amount) : '0'} {currency0?.symbol}
+                    </TokenValue>
+                    <TokenUsdValue>~{formatDollarAmount(feeData.fee0USD ?? 0)}</TokenUsdValue>
+                  </FlexGap>
+                </TokenRow>
+                <TokenRow>
+                  {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
+                  <FlexGap flexDirection="column" gap="0px">
+                    <TokenValue>
+                      {feeData.fee1Amount ? formatAmount(feeData.fee1Amount) : '0'} {currency1?.symbol}
+                    </TokenValue>
+                    <TokenUsdValue>~{formatDollarAmount(feeData.fee1USD ?? 0)}</TokenUsdValue>
+                  </FlexGap>
+                </TokenRow>
+              </FlexGap>
+            </FlexGap>
+            {hasFarm && feeData.farmRewardsAmount !== undefined && feeData.farmRewardsAmount > 0 && (
+              <FlexGap flexDirection="column" gap="4px">
+                <SectionLabel>{t('Farm Rewards')}</SectionLabel>
+                <FlexGap flexDirection="column" gap="4px">
+                  <TokenRow>
+                    {feeData.rewardCurrency && <CurrencyLogo currency={feeData.rewardCurrency} size="16px" />}
+                    <FlexGap flexDirection="column" gap="0px">
+                      <TokenValue>
+                        {formatAmount(feeData.farmRewardsAmount)} {feeData.rewardCurrency?.symbol ?? 'CAKE'}
+                      </TokenValue>
+                      <TokenUsdValue>~{formatDollarAmount(feeData.farmRewardsUSD ?? 0)}</TokenUsdValue>
+                    </FlexGap>
+                  </TokenRow>
+                </FlexGap>
+              </FlexGap>
+            )}
+          </FlexGap>
+        </Column>
+
+        {/* APR Column */}
+        <Column $minWidth="120px">
+          <ColumnHeader>
+            {hasFarm && '🌿 '}
+            {totalApr > 0 ? `${(totalApr * 100).toFixed(2)}%` : '-'}
+          </ColumnHeader>
+          <FlexGap flexDirection="column" gap="4px">
+            <Box>
+              <AprLabel>{t('LP Fee APR')}</AprLabel>
+              <AprValue>{lpApr > 0 ? `${(lpApr * 100).toFixed(2)}%` : '-'}</AprValue>
+            </Box>
+            {hasFarm && (
+              <Box>
+                <AprLabel>{t('Farm APR')}</AprLabel>
+                <AprValue>{(farmApr ?? 0) > 0 ? `${((farmApr ?? 0) * 100).toFixed(2)}%` : '-'}</AprValue>
+              </Box>
+            )}
+          </FlexGap>
+        </Column>
+      </MainContent>
+
+      {/* Action Buttons */}
+      <ActionButtonsContainer>
+        {onViewDetails && (
+          <Button variant="tertiary" scale="md" onClick={onViewDetails} endIcon={<OpenNewIcon width="18px" />}>
+            {t('Full Page')}
+          </Button>
         )}
-      </Section>
+        {onRemoveLiquidity && (
+          <Button variant="tertiary" scale="md" onClick={onRemoveLiquidity} width="48px" p="0">
+            <MinusIcon width="24px" color="primary" />
+          </Button>
+        )}
+        {onAddLiquidity && (
+          <Button variant="tertiary" scale="md" onClick={onAddLiquidity} width="48px" p="0">
+            <AddIcon width="24px" color="primary" />
+          </Button>
+        )}
+        {onHarvest && hasFarm && (
+          <Button variant="primary" scale="md" onClick={onHarvest}>
+            {t('Harvest')}
+          </Button>
+        )}
+        {onAddLiquidity && (
+          <Button variant="secondary" scale="md" onClick={onAddLiquidity}>
+            {t('Add position')}
+          </Button>
+        )}
+      </ActionButtonsContainer>
     </Container>
   )
 }
@@ -192,12 +438,37 @@ function useExpandedData(position: UnifiedPositionDetail) {
     position.protocol === Protocol.V3 && !isSolana(chainId) ? (position as PositionDetail) : undefined,
   )
 
-  const poolId = useMemo(() => {
+  const poolId = useMemo((): `0x${string}` | undefined => {
     if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
       const { poolKey } = position as InfinityCLPositionDetail | InfinityBinPositionDetail
       if (poolKey) {
         return getPoolId(poolKey)
       }
+    }
+    return undefined
+  }, [position])
+
+  const tokenId = useMemo(() => {
+    if ('tokenId' in position) return position.tokenId
+    return undefined
+  }, [position])
+
+  const tickLower = useMemo(() => {
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      return (position as InfinityCLPositionDetail).tickLower
+    }
+    if (position.protocol === Protocol.V3) {
+      return (position as PositionDetail).tickLower
+    }
+    return undefined
+  }, [position])
+
+  const tickUpper = useMemo(() => {
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      return (position as InfinityCLPositionDetail).tickUpper
+    }
+    if (position.protocol === Protocol.V3) {
+      return (position as PositionDetail).tickUpper
     }
     return undefined
   }, [position])
@@ -214,55 +485,11 @@ function useExpandedData(position: UnifiedPositionDetail) {
     feeAmount: 'fee' in position ? position.fee : undefined,
   })
 
-  const priceRangeLoading = useMemo(() => {
-    if (isInfinityProtocol(position.protocol)) {
-      return !infinityInfo.pool && !infinityInfo.priceLower && !infinityInfo.priceUpper
-    }
-    if (position.protocol === Protocol.V3 && !isSolana(chainId)) {
-      return !v3Info.pool && !v3Info.priceLower && !v3Info.priceUpper
-    }
-    return false
-  }, [
-    position.protocol,
-    chainId,
-    infinityInfo.pool,
-    infinityInfo.priceLower,
-    infinityInfo.priceUpper,
-    v3Info.pool,
-    v3Info.priceLower,
-    v3Info.priceUpper,
-  ])
-
-  const priceRange = useMemo(() => {
-    const info = infinityInfo.priceLower ? infinityInfo : v3Info
-    if (!info.priceLower || !info.priceUpper) return null
-
-    return {
-      min: formatNumber(parseFloat(info.priceLower.toSignificant(6))),
-      max: formatNumber(parseFloat(info.priceUpper.toSignificant(6))),
-      current: info.pool?.token0Price ? formatNumber(parseFloat(info.pool.token0Price.toSignificant(6))) : '-',
-    }
-  }, [
-    infinityInfo.priceLower,
-    infinityInfo.priceUpper,
-    infinityInfo.pool,
-    v3Info.priceLower,
-    v3Info.priceUpper,
-    v3Info.pool,
-  ])
-
-  const tokenAmountsLoading = useMemo(() => {
-    const amount0 = infinityInfo.amount0 || v3Info.position?.amount0
-    const amount1 = infinityInfo.amount1 || v3Info.position?.amount1
-    return !amount0 || !amount1 || !currency0 || !currency1
-  }, [
-    infinityInfo.amount0,
-    infinityInfo.amount1,
-    v3Info.position?.amount0,
-    v3Info.position?.amount1,
-    currency0,
-    currency1,
-  ])
+  const currentPrice = useMemo(() => {
+    const info = infinityInfo.pool ? infinityInfo : v3Info
+    if (!info.pool?.token0Price) return null
+    return info.pool.token0Price.toSignificant(8)
+  }, [infinityInfo, v3Info])
 
   const tokenAmounts = useMemo(() => {
     const amount0 = infinityInfo.amount0 || v3Info.position?.amount0
@@ -273,8 +500,8 @@ function useExpandedData(position: UnifiedPositionDetail) {
     return {
       token0Symbol: currency0.symbol,
       token1Symbol: currency1.symbol,
-      amount0: formatNumber(parseFloat(amount0.toSignificant(6))),
-      amount1: formatNumber(parseFloat(amount1.toSignificant(6))),
+      amount0: amount0.toSignificant(6),
+      amount1: amount1.toSignificant(6),
     }
   }, [
     infinityInfo.amount0,
@@ -285,13 +512,174 @@ function useExpandedData(position: UnifiedPositionDetail) {
     currency1,
   ])
 
+  const removed = infinityInfo.removed || v3Info.removed
+
   return {
     chartData: chartDataResult.data,
     chartLoading: chartDataResult.isLoading,
     chartError: chartDataResult.error,
-    priceRange,
-    priceRangeLoading,
     tokenAmounts,
-    tokenAmountsLoading,
+    currency0,
+    currency1,
+    currentPrice,
+    chainId,
+    poolId,
+    tokenId,
+    tickLower,
+    tickUpper,
+    v3Pool: v3Info.pool,
+    removed,
   }
+}
+
+function usePositionFeeData({
+  position,
+  chainId,
+  poolId,
+  tokenId,
+  currency0,
+  currency1,
+  tickLower,
+  tickUpper,
+  v3Pool,
+  removed,
+  address,
+  price0Usd,
+  price1Usd,
+}: {
+  position: UnifiedPositionDetail
+  chainId: number
+  poolId?: string
+  tokenId?: bigint
+  currency0?: Currency
+  currency1?: Currency
+  tickLower?: number
+  tickUpper?: number
+  v3Pool?: any
+  removed?: boolean
+  address?: string
+  price0Usd?: number
+  price1Usd?: number
+}) {
+  // V3 LP fees
+  const [v3FeeValue0, v3FeeValue1] = useV3PositionFees(
+    position.protocol === Protocol.V3 ? v3Pool : undefined,
+    position.protocol === Protocol.V3 ? tokenId : undefined,
+    false,
+    position.protocol === Protocol.V3 && !removed,
+  )
+
+  // V3 CAKE earnings
+  const v3CakeEarnings = useV3CakeEarning(position.protocol === Protocol.V3 && tokenId ? [tokenId] : [], chainId)
+
+  // Infinity CL fees
+  const infinityCLFees = useFeesEarnedUSD({
+    currency0: position.protocol === Protocol.InfinityCLAMM ? currency0 : undefined,
+    currency1: position.protocol === Protocol.InfinityCLAMM ? currency1 : undefined,
+    tokenId: position.protocol === Protocol.InfinityCLAMM ? tokenId : undefined,
+    poolId: position.protocol === Protocol.InfinityCLAMM ? (poolId as any) : undefined,
+    tickLower: position.protocol === Protocol.InfinityCLAMM ? tickLower : undefined,
+    tickUpper: position.protocol === Protocol.InfinityCLAMM ? tickUpper : undefined,
+    enabled: position.protocol === Protocol.InfinityCLAMM && !removed,
+  })
+
+  // Infinity CL farm rewards
+  const infinityCLRewards = useUnclaimedFarmRewardsUSDByTokenId({
+    chainId: position.protocol === Protocol.InfinityCLAMM ? chainId : undefined,
+    tokenId: position.protocol === Protocol.InfinityCLAMM ? tokenId : undefined,
+    poolId: position.protocol === Protocol.InfinityCLAMM ? poolId : undefined,
+    address: address as `0x${string}` | undefined,
+    timestamp: dayjs().startOf('hour').unix(),
+  })
+
+  // Infinity BIN farm rewards
+  const infinityBinRewards = useUnclaimedFarmRewardsUSDByPoolId({
+    chainId: position.protocol === Protocol.InfinityBIN ? chainId : undefined,
+    poolId: position.protocol === Protocol.InfinityBIN ? poolId : undefined,
+    address: address as `0x${string}` | undefined,
+    timestamp: dayjs().startOf('hour').unix(),
+  })
+
+  return useMemo(() => {
+    if (position.protocol === Protocol.V3) {
+      const fee0Amount = v3FeeValue0 ? safeParseFloat(formatCurrencyAmount(v3FeeValue0)) : 0
+      const fee1Amount = v3FeeValue1 ? safeParseFloat(formatCurrencyAmount(v3FeeValue1)) : 0
+      const fee0USD = fee0Amount && price0Usd ? fee0Amount * price0Usd : 0
+      const fee1USD = fee1Amount && price1Usd ? fee1Amount * price1Usd : 0
+
+      return {
+        fee0Amount,
+        fee1Amount,
+        fee0USD,
+        fee1USD,
+        lpFeesUSD: fee0USD + fee1USD,
+        farmRewardsAmount: v3CakeEarnings.earningsAmount,
+        farmRewardsUSD: v3CakeEarnings.earningsBusd,
+        rewardCurrency: undefined,
+      }
+    }
+
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      const fee0Amount = infinityCLFees.feeAmount0 ? safeParseFloat(infinityCLFees.feeAmount0.toExact()) : 0
+      const fee1Amount = infinityCLFees.feeAmount1 ? safeParseFloat(infinityCLFees.feeAmount1.toExact()) : 0
+      const fee0USD = infinityCLFees.fiatValue0 ? safeParseFloat(infinityCLFees.fiatValue0.toExact()) : 0
+      const fee1USD = infinityCLFees.fiatValue1 ? safeParseFloat(infinityCLFees.fiatValue1.toExact()) : 0
+      const lpFeesUSD = infinityCLFees.totalFiatValue ? safeParseFloat(infinityCLFees.totalFiatValue.toExact()) : 0
+
+      const rewardsAmount = infinityCLRewards.data?.rewardsAmount
+      const farmRewardsAmount = rewardsAmount
+        ? safeParseFloat(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
+        : 0
+
+      return {
+        fee0Amount,
+        fee1Amount,
+        fee0USD,
+        fee1USD,
+        lpFeesUSD,
+        farmRewardsAmount,
+        farmRewardsUSD: infinityCLRewards.data?.rewardsUSD ?? 0,
+        rewardCurrency: rewardsAmount?.currency,
+      }
+    }
+
+    if (position.protocol === Protocol.InfinityBIN) {
+      const rewardsAmount = infinityBinRewards.data?.rewardsAmount
+      const farmRewardsAmount = rewardsAmount
+        ? safeParseFloat(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
+        : 0
+
+      return {
+        fee0Amount: 0,
+        fee1Amount: 0,
+        fee0USD: 0,
+        fee1USD: 0,
+        lpFeesUSD: 0,
+        farmRewardsAmount,
+        farmRewardsUSD: infinityBinRewards.data?.rewardsUSD ?? 0,
+        rewardCurrency: rewardsAmount?.currency,
+      }
+    }
+
+    return {
+      fee0Amount: 0,
+      fee1Amount: 0,
+      fee0USD: 0,
+      fee1USD: 0,
+      lpFeesUSD: 0,
+      farmRewardsAmount: 0,
+      farmRewardsUSD: 0,
+      rewardCurrency: undefined,
+    }
+  }, [
+    position.protocol,
+    v3FeeValue0,
+    v3FeeValue1,
+    price0Usd,
+    price1Usd,
+    v3CakeEarnings,
+    infinityCLFees,
+    infinityCLRewards.data,
+    infinityBinRewards.data,
+  ])
 }

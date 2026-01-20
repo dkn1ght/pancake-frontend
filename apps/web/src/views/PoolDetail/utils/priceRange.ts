@@ -242,9 +242,22 @@ export const calculateTickBasedPriceRange = (
   const maxPrice = getTickPrice(actualTickUpper, token0, token1, isFlipped)
 
   // Format prices with special handling for tick limits
-  // Use toString() to avoid precision loss, as PriceRangeDisplay will format inside the component
-  minPriceFormatted = actualIsTickAtLimit.LOWER ? '0' : minPrice.toString() || '-'
-  maxPriceFormatted = actualIsTickAtLimit.UPPER ? '∞' : maxPrice.toString() || '-'
+  // Check for NaN and invalid values before formatting
+  if (actualIsTickAtLimit.LOWER) {
+    minPriceFormatted = '0'
+  } else if (!Number.isFinite(minPrice) || Number.isNaN(minPrice)) {
+    minPriceFormatted = '-'
+  } else {
+    minPriceFormatted = minPrice.toString()
+  }
+
+  if (actualIsTickAtLimit.UPPER) {
+    maxPriceFormatted = '∞'
+  } else if (!Number.isFinite(maxPrice) || Number.isNaN(maxPrice)) {
+    maxPriceFormatted = '-'
+  } else {
+    maxPriceFormatted = maxPrice.toString()
+  }
 
   // Handle full range positions
   if (actualIsTickAtLimit.LOWER && actualIsTickAtLimit.UPPER) {
