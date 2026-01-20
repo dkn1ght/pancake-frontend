@@ -142,22 +142,38 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
 
   const showExpandable = !isMd && !removed
 
+  const handleRowClick = (e: React.MouseEvent<HTMLTableRowElement>) => {
+    if (!showExpandable) return
+
+    // Check if the click target is an interactive element or inside one
+    const target = e.target as HTMLElement
+    const isInteractive =
+      target.tagName === 'BUTTON' ||
+      target.tagName === 'A' ||
+      target.closest('button') !== null ||
+      target.closest('a') !== null ||
+      target.closest('[role="button"]') !== null ||
+      target.closest('[data-interactive]') !== null
+
+    if (!isInteractive) {
+      onToggleExpand()
+    }
+  }
+
   const handleExpandClick = (e: React.MouseEvent) => {
     e.stopPropagation()
     onToggleExpand()
   }
 
-  const handlePoolCellClick = () => {
-    if (showExpandable) {
-      onToggleExpand()
-    }
-  }
-
   return (
     <>
-      <Row $expanded={expanded}>
+      <Row
+        $expanded={expanded}
+        onClick={showExpandable ? handleRowClick : undefined}
+        style={{ cursor: showExpandable ? 'pointer' : 'default' }}
+      >
         <Cell>
-          <PoolCell onClick={showExpandable ? handlePoolCellClick : undefined}>
+          <PoolCell>
             {currency0 && currency1 ? (
               <TokenPairLogo
                 width={40}
@@ -299,7 +315,7 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
           )}
         </Cell>
         <Cell align="right">
-          <Flex flexDirection="column" alignItems="flex-end">
+          <Flex flexDirection="column" alignItems="flex-end" data-interactive>
             {aprButton}
             <Text fontSize="12px" color="textSubtle">
               {t('LP + Farm APR')}
@@ -308,13 +324,15 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
         </Cell>
         <Cell align="right">
           {showExpandable && (
-            <ExpandButton
-              onClick={handleExpandClick}
-              type="button"
-              aria-label={expanded ? t('Collapse row') : t('Expand row')}
-            >
-              {expanded ? <ChevronUpIcon width="20px" /> : <ChevronDownIcon width="20px" />}
-            </ExpandButton>
+            <div data-interactive>
+              <ExpandButton
+                onClick={handleExpandClick}
+                type="button"
+                aria-label={expanded ? t('Collapse row') : t('Expand row')}
+              >
+                {expanded ? <ChevronUpIcon width="20px" /> : <ChevronDownIcon width="20px" />}
+              </ExpandButton>
+            </div>
           )}
         </Cell>
       </Row>
