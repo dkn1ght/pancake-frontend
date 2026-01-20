@@ -3,7 +3,7 @@ import { Box, Flex, FlexGap, Spinner, Text } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { useTranslation } from '@pancakeswap/localization'
 import { useCallback, useMemo, useState } from 'react'
-import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import styled from 'styled-components'
 import { LiquidityChartData } from './useLiquidityChartData'
 
@@ -124,7 +124,7 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
   return (
     <ChartContainer height={`${height}px`}>
       <ResponsiveContainer width="100%" height="100%">
-        <AreaChart
+        <BarChart
           data={zoomedData}
           margin={{
             top: compact ? 5 : 20,
@@ -135,8 +135,8 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
         >
           <defs>
             <linearGradient id="liquidityGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor={theme.colors.secondary} stopOpacity={0.4} />
-              <stop offset="100%" stopColor={theme.colors.secondary} stopOpacity={0.05} />
+              <stop offset="0%" stopColor={theme.colors.secondary} stopOpacity={0.8} />
+              <stop offset="100%" stopColor={theme.colors.secondary} stopOpacity={0.2} />
             </linearGradient>
           </defs>
           <XAxis
@@ -163,16 +163,21 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
               tickMargin={10}
             />
           )}
-          <Tooltip content={<CustomTooltip />} cursor={{ stroke: theme.colors.textSubtle, strokeDasharray: '3 3' }} />
-          <Area
-            type="monotone"
+          <Tooltip content={<CustomTooltip />} cursor={{ fill: theme.colors.backgroundHover }} />
+          <Bar
             dataKey="activeLiquidity"
-            stroke={theme.colors.secondary}
-            strokeWidth={2}
             fill="url(#liquidityGradient)"
             isAnimationActive={false}
-          />
-        </AreaChart>
+            radius={compact ? 4 : 8}
+          >
+            {zoomedData?.map((entry) => (
+              <Cell
+                key={`cell-${entry.index}`}
+                fill={entry.isCurrent ? theme.colors.secondary : 'url(#liquidityGradient)'}
+              />
+            ))}
+          </Bar>
+        </BarChart>
       </ResponsiveContainer>
       {!compact && (
         <ControlsWrapper>
