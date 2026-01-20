@@ -80,7 +80,9 @@ export const PositionsTable: React.FC<PositionsTableProps> = ({ positions, poolL
       <Table>
         <TableHeader>
           <HeaderRow>
-            <HeaderCell width="26%">{t('Position')}</HeaderCell>
+            <HeaderCell width="26%">
+              {t('Position')} ({positions.length})
+            </HeaderCell>
             <HeaderCell align="left" width="22%">
               {t('Price Range (Min/Max)')}
             </HeaderCell>
