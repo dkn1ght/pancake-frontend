@@ -12,7 +12,15 @@ import {
   InfinityCLPoolDerivedAprButton,
 } from 'views/universalFarms/components/PoolAprButtonV3/PoolPositionAprButtonV3'
 
-export const InfinityPoolInfoHeader = ({ poolId, chainId }: { poolId: `0x${string}`; chainId: number }) => {
+export const InfinityPoolInfoHeader = ({
+  poolId,
+  chainId,
+  isStableInfinity,
+}: {
+  poolId: `0x${string}`
+  chainId: number
+  isStableInfinity?: boolean
+}) => {
   const { isMobile } = useMatchBreakpoints()
   const poolInfo = usePoolInfo({ poolAddress: poolId, chainId })
   const hookData = useHookByPoolId(chainId, poolId)
@@ -31,6 +39,7 @@ export const InfinityPoolInfoHeader = ({ poolId, chainId }: { poolId: `0x${strin
 
   return (
     <PoolInfoHeader
+      isStableInfinity={isStableInfinity}
       poolId={poolId}
       poolInfo={poolInfo}
       currency0={currency0}

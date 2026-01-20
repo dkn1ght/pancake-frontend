@@ -88,48 +88,57 @@ class InfinityStableHookFactory {
     // eslint-disable-next-line no-console
     console.log('InfinityStableHookFactory: cache miss, calling getPools from contract')
     // First, get the current pool count
-    const poolCountResult = await publicClient.readContract({
-      address: contractAddress,
-      abi: infinityStableHookFactoryABI,
-      functionName: 'pool_count',
-    })
 
-    const poolCount = Number(poolCountResult?.toString())
+    try {
+      let poolCount = 0
+      try {
+        const poolCountResult = await publicClient.readContract({
+          address: contractAddress,
+          abi: infinityStableHookFactoryABI,
+          functionName: 'pool_count',
+        })
 
-    // If we have cached data and pool count hasn't changed, return cached data
-    if (cachedData && cachedData.poolCount === poolCount) {
-      console.log('InfinityStableHookFactory: pool count unchanged, extending cache validity')
-      // Update timestamp to extend cache validity
-      const updatedCache = { ...cachedData, timestamp: now }
-      poolsCache.set(cacheKey, updatedCache)
-      return updatedCache.data
-    }
+        poolCount = Number(poolCountResult?.toString())
+      } catch (error) {
+        throw new Error(`pool_count() call failed: ${error}`)
+      }
 
-    if (poolCount === 0) {
-      // Cache empty result
-      const emptyCache = { data: [], timestamp: now, poolCount }
-      poolsCache.set(cacheKey, emptyCache)
+      // If we have cached data and pool count hasn't changed, return cached data
+      if (cachedData && cachedData.poolCount === poolCount) {
+        // Update timestamp to extend cache validity
+        const updatedCache = { ...cachedData, timestamp: now }
+        poolsCache.set(cacheKey, updatedCache)
+        return updatedCache.data
+      }
+      if (poolCount === 0) {
+        // Cache empty result
+        const emptyCache = { data: [], timestamp: now, poolCount }
+        poolsCache.set(cacheKey, emptyCache)
+        return []
+      }
+
+      // TODO: optimize this to use a single call
+      const pools = []
+      for (let i = 0; i < poolCount; i++) {
+        // eslint-disable-next-line no-await-in-loop
+        const pool = await publicClient.readContract({
+          address: contractAddress,
+          abi: infinityStableHookFactoryABI,
+          functionName: 'pool_list',
+          args: [i],
+        })
+        pools.push(pool)
+      }
+
+      // Cache the result with pool count
+      const newCache = { data: pools, timestamp: now, poolCount }
+      poolsCache.set(cacheKey, newCache)
+      return pools
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('InfinityStableHookFactory Error: getPools() call failed', error)
       return []
     }
-
-    // TODO: optimize this to use a single call
-    const pools = []
-    for (let i = 0; i < poolCount; i++) {
-      // eslint-disable-next-line no-await-in-loop
-      const pool = await publicClient.readContract({
-        address: contractAddress,
-        abi: infinityStableHookFactoryABI,
-        functionName: 'pool_list',
-        args: [i],
-      })
-      pools.push(pool)
-    }
-
-    // Cache the result with pool count
-    const newCache = { data: pools, timestamp: now, poolCount }
-    poolsCache.set(cacheKey, newCache)
-    console.log('InfinityStableHookFactory: cached', pools.length, 'pools for 5 minutes')
-    return pools
   }
 }
 

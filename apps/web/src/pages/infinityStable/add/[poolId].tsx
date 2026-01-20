@@ -47,7 +47,7 @@ const AddInfinityStableLiquidityPage = () => {
         </Box>
         <FlexGap flexDirection="column" gap={isLg ? '24px' : '16px'} mt={['16px', '24px', '24px', '24px']}>
           <SkeletonV2 isDataReady={Boolean(poolId && chainId)}>
-            <InfinityPoolInfoHeader poolId={poolId as `0x${string}`} chainId={chainId} />
+            <InfinityPoolInfoHeader isStableInfinity poolId={poolId as `0x${string}`} chainId={chainId} />
           </SkeletonV2>
           <SkeletonV2 isDataReady={Boolean(poolId && currencyIdA && currencyIdB)}>
             <InfinityStableAddLiquidityProvider poolKey={poolKey as PoolKey} />

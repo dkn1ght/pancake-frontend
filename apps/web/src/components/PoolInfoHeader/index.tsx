@@ -30,6 +30,7 @@ import { isInfinityProtocol } from 'utils/protocols'
 import { Tooltips } from 'components/Tooltips'
 import { PoolFeaturesModal } from 'views/PoolDetail/components/PoolFeaturesModal'
 import { PoolGlobalAprButtonV3 } from 'views/universalFarms/components/PoolAprButtonV3'
+import { GreyBadge } from 'components/Liquidity/Badges'
 
 interface PoolInfoHeaderProps {
   poolId?: string
@@ -51,8 +52,10 @@ interface PoolInfoHeaderProps {
   /** Optional override for currency1.symbol */
   symbol1?: string
   price?: Decimal
+  isStableInfinity?: boolean
 }
 export const PoolInfoHeader = ({
+  isStableInfinity,
   poolInfo,
   currency0,
   currency1,
@@ -238,15 +241,23 @@ export const PoolInfoHeader = ({
                     </AutoColumn>
                   ) : null}
 
-                  <Liquidity.PoolFeaturesBadge
-                    showPoolType
-                    showPoolFeature={false}
-                    showPoolTypeInfo={false}
-                    showPoolFeatureInfo={false}
-                    poolType={poolInfo.protocol}
-                    hookData={hookData}
-                    showLabel={false}
-                  />
+                  {isStableInfinity ? (
+                    <GreyBadge $withBorder>
+                      <Text color="textSubtle" small>
+                        {t('Infinity | StableSwap')}
+                      </Text>
+                    </GreyBadge>
+                  ) : (
+                    <Liquidity.PoolFeaturesBadge
+                      showPoolType
+                      showPoolFeature={false}
+                      showPoolTypeInfo={false}
+                      showPoolFeatureInfo={false}
+                      poolType={poolInfo.protocol}
+                      hookData={hookData}
+                      showLabel={false}
+                    />
+                  )}
 
                   {hookData && (
                     <PoolFeaturesModal hookData={hookData} chainId={chainId}>
@@ -269,83 +280,87 @@ export const PoolInfoHeader = ({
               flexDirection={isMobile ? 'row-reverse' : 'row'}
               alignItems="center"
             >
-              <Box py="8px" width="100%">
-                <FlexGap gap="2px" alignItems="center">
-                  <Text
-                    fontSize={12}
-                    color="textSubtle"
-                    textTransform="uppercase"
-                    minWidth="max-content"
-                    style={{ userSelect: 'none' }}
-                    bold
-                  >
-                    {t('Current Price')}
-                  </Text>
-                  <SwapHorizIcon color="primary60" onClick={onInvertPrices} style={{ cursor: 'pointer' }} />
-                </FlexGap>
-                <FlexGap gap="8px" alignItems="center" width="100%">
-                  {price ? (
-                    <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
-                      {formatNumber((isInverted ? new Decimal(1).div(price) : price).toNumber(), {
-                        maximumSignificantDigits: 6,
-                        maxDecimalDisplayDigits: 6,
-                      })}
+              {!isStableInfinity && (
+                <Box py="8px" width="100%">
+                  <FlexGap gap="2px" alignItems="center">
+                    <Text
+                      fontSize={12}
+                      color="textSubtle"
+                      textTransform="uppercase"
+                      minWidth="max-content"
+                      style={{ userSelect: 'none' }}
+                      bold
+                    >
+                      {t('Current Price')}
                     </Text>
-                  ) : poolInfo && poolInfo.token0Price && poolInfo.token1Price ? (
-                    <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
-                      {formatNumber(Number(isInverted ? poolInfo.token0Price : poolInfo.token1Price), {
-                        maximumSignificantDigits: 6,
-                        maxDecimalDisplayDigits: 6,
-                      })}
-                    </Text>
-                  ) : (
-                    <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
-                      -
-                    </Text>
-                  )}
-                  <Text fontSize={10} color="textSubtle" textTransform="uppercase" width="max-content">
-                    {t(
-                      '%assetA% = 1 %assetB%',
-                      isInverted
-                        ? {
-                            assetA: currency0?.symbol,
-                            assetB: currency1?.symbol,
-                          }
-                        : {
-                            assetA: currency1?.symbol,
-                            assetB: currency0?.symbol,
-                          },
+                    <SwapHorizIcon color="primary60" onClick={onInvertPrices} style={{ cursor: 'pointer' }} />
+                  </FlexGap>
+                  <FlexGap gap="8px" alignItems="center" width="100%">
+                    {price ? (
+                      <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
+                        {formatNumber((isInverted ? new Decimal(1).div(price) : price).toNumber(), {
+                          maximumSignificantDigits: 6,
+                          maxDecimalDisplayDigits: 6,
+                        })}
+                      </Text>
+                    ) : poolInfo && poolInfo.token0Price && poolInfo.token1Price ? (
+                      <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
+                        {formatNumber(Number(isInverted ? poolInfo.token0Price : poolInfo.token1Price), {
+                          maximumSignificantDigits: 6,
+                          maxDecimalDisplayDigits: 6,
+                        })}
+                      </Text>
+                    ) : (
+                      <Text fontSize={isMobile ? 20 : 24} bold width="max-content">
+                        -
+                      </Text>
                     )}
-                  </Text>
-                </FlexGap>
-              </Box>
-              <Box py="8px">
-                <AutoColumn rowGap="2px">
-                  <FlexGap>
-                    <Text fontSize={12} bold color="textSubtle" textTransform="uppercase" width="max-content">
-                      {t('Est. APR')}
+                    <Text fontSize={10} color="textSubtle" textTransform="uppercase" width="max-content">
+                      {t(
+                        '%assetA% = 1 %assetB%',
+                        isInverted
+                          ? {
+                              assetA: currency0?.symbol,
+                              assetB: currency1?.symbol,
+                            }
+                          : {
+                              assetA: currency1?.symbol,
+                              assetB: currency0?.symbol,
+                            },
+                      )}
                     </Text>
-                    {overrideAprDisplay?.roiCalculator || (
+                  </FlexGap>
+                </Box>
+              )}
+              {!isStableInfinity && (
+                <Box py="8px">
+                  <AutoColumn rowGap="2px">
+                    <FlexGap>
+                      <Text fontSize={12} bold color="textSubtle" textTransform="uppercase" width="max-content">
+                        {t('Est. APR')}
+                      </Text>
+                      {overrideAprDisplay?.roiCalculator || (
+                        <PoolGlobalAprButtonV3
+                          pool={poolInfo as unknown as PoolInfo}
+                          showApyText={false}
+                          color="text"
+                          {...getFarmAprInfo(poolInfo.farm)}
+                          fontSize={isMobile ? '20px' : '24px'}
+                        />
+                      )}
+                    </FlexGap>
+                    {overrideAprDisplay?.aprDisplay || (
                       <PoolGlobalAprButtonV3
                         pool={poolInfo as unknown as PoolInfo}
-                        showApyText={false}
+                        showApyButton={false}
                         color="text"
                         {...getFarmAprInfo(poolInfo.farm)}
                         fontSize={isMobile ? '20px' : '24px'}
                       />
                     )}
-                  </FlexGap>
-                  {overrideAprDisplay?.aprDisplay || (
-                    <PoolGlobalAprButtonV3
-                      pool={poolInfo as unknown as PoolInfo}
-                      showApyButton={false}
-                      color="text"
-                      {...getFarmAprInfo(poolInfo.farm)}
-                      fontSize={isMobile ? '20px' : '24px'}
-                    />
-                  )}
-                </AutoColumn>
-              </Box>
+                  </AutoColumn>
+                </Box>
+              )}
             </FlexGap>
           )}
         </FlexGap>

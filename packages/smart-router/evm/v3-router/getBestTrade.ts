@@ -105,11 +105,7 @@ async function getBestRoutes(
   logger.debug(`Candidate pools: ${candidatePools.length}, maxSplits=${maxSplits}, maxHops=${maxHops}`)
   logPools(quoteId, candidatePools, 2)
 
-  console.log('done getBestRoutes candidatePools', quoteId || 'no quoteId', candidatePools)
-
   let baseRoutes = computeAllRoutesNew(inputCurrency, outputCurrency, candidatePools, maxHops, quoteId)
-
-  console.log('getBestRoutes baseRoutes', baseRoutes)
 
   // Do not support mix route on exact output
   if (tradeType === TradeType.EXACT_OUTPUT) {
@@ -118,7 +114,6 @@ async function getBestRoutes(
   logger.debug(`Discovered ${baseRoutes.length} Base routes, maxShow = 10`)
   logRoutes(quoteId, baseRoutes.slice(0, 10), 2)
 
-  console.log('call createGasModel')
   const gasModel = await createGasModel({
     gasPriceWei,
     poolProvider,
@@ -128,7 +123,6 @@ async function getBestRoutes(
     nativeCurrencyUsdPrice,
   })
 
-  console.log('call getRoutesWithValidQuote')
   const routesWithValidQuote = await getRoutesWithValidQuote({
     amount,
     baseRoutes,
@@ -143,7 +137,6 @@ async function getBestRoutes(
   })
 
   logger.debug(`valid route=${routesWithValidQuote.length}, maxShow=100`)
-  console.log('call getBestRouteCombinationByQuotes', routesWithValidQuote)
 
   const result = getBestRouteCombinationByQuotes(
     amount,
@@ -153,6 +146,5 @@ async function getBestRoutes(
     { maxSplits },
     quoteId,
   )
-  console.log('done getBestRouteCombinationByQuotes', result)
   return result
 }

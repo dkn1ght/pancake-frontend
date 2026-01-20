@@ -180,7 +180,7 @@ type FeatureItemProps = PoolFeaturesBadgeProps & {
   link?: string;
 };
 
-const FeatureItem = ({
+export const FeatureItem = ({
   labelText,
   gap = "4px",
   layout = "column",
