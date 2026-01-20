@@ -13,9 +13,11 @@ import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { calculateBinBasedPriceRange } from 'views/PoolDetail/utils'
 import { InfinityBinPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
+import { BIG_ZERO } from '@pancakeswap/utils/bigNumber'
 import { InfinityBinPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
+import { useInfinityBinPositionApr } from '../../../hooks/usePositionAPR'
 
 interface InfinityBinPositionRowProps {
   position: InfinityBinPositionDetail
@@ -139,6 +141,19 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     return calculateBinBasedPriceRange(position.minBinId, position.maxBinId, binStep, activeId, currency0, currency1)
   }, [binPool, position, currency0, currency1])
 
+  // Calculate APR
+  const aprData = useInfinityBinPositionApr(
+    pool && 'lpAddress' in pool ? (pool as InfinityPoolInfo) : ({} as InfinityPoolInfo),
+    position,
+  )
+  const lpApr = useMemo(() => (pool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, pool])
+  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
+  const totalApr = useMemo(() => {
+    if (!pool || aprData.denominator.isZero()) return 0
+    return aprData.numerator.div(aprData.denominator).toNumber()
+  }, [aprData.numerator, aprData.denominator, pool])
+  const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
+
   const aprButton = pool ? <InfinityBinPoolPositionAprButton pool={pool as any} userPosition={position} /> : null
 
   const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />
@@ -160,6 +175,10 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     price0Usd,
     price1Usd,
     priceRangeDisplay,
+    lpApr,
+    farmApr,
+    totalApr,
+    hasFarm,
   }
 
   return (

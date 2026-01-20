@@ -107,6 +107,10 @@ export interface PositionDisplayData {
     rangePosition: number
     showPercentages: boolean
   } | null
+  lpApr?: number
+  farmApr?: number
+  totalApr?: number
+  hasFarm?: boolean
 }
 
 // Props interface
@@ -138,6 +142,10 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
     price0Usd,
     price1Usd,
     priceRangeDisplay,
+    lpApr,
+    farmApr,
+    totalApr,
+    hasFarm,
   } = data
 
   const showExpandable = !isMd && !removed
@@ -345,9 +353,9 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
               currency0={currency0 as any}
               currency1={currency1 as any}
               totalLiquidityUSD={totalPriceUSD}
-              lpApr={0}
-              farmApr={0}
-              totalApr={0}
+              lpApr={lpApr ?? 0}
+              farmApr={farmApr ?? 0}
+              totalApr={totalApr ?? 0}
             />
           </ExpandedCell>
         </ExpandedRow>

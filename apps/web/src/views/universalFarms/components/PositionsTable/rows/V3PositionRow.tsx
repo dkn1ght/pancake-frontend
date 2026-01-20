@@ -1,7 +1,7 @@
 import { usePoolByChainId } from 'hooks/v3/usePools'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
-import { useExtraV3PositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
+import { useExtraV3PositionInfo, usePoolInfo, getPoolAddressByToken } from 'state/farmsV4/hooks'
 import { useAccount } from 'wagmi'
 import { useMemo, useState } from 'react'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
@@ -13,12 +13,14 @@ import {
   calculateTickLimits,
   getTickSpacing,
 } from 'views/PoolDetail/utils'
+import { Protocol } from '@pancakeswap/farms'
 import { PositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { type PoolInfo } from 'state/farmsV4/state/type'
 import { useV3CakeEarning } from '../../../hooks/useCakeEarning'
 import { V3PoolPositionAprButton } from '../../PoolAprButton'
 import { V3PositionActions } from '../../PositionActions/V3PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
+import { useV3PositionApr } from '../../../hooks/usePositionAPR'
 
 interface V3PositionRowProps {
   position: PositionDetail
@@ -81,11 +83,65 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     return calculateTickBasedPriceRange(tickLower, tickUpper, currency0, currency1, poolForCalc, isTickAtLimit)
   }, [v3Pool, v3Info.pool, position, currency0, currency1])
 
+  // Get pool address using the same method as V3PositionItem
+  const poolAddress = useMemo(
+    () => getPoolAddressByToken(chainId, position.token0, position.token1, position.fee),
+    [chainId, position.token0, position.token1, position.fee],
+  )
+
   // Get pool info for APR button
   const pool = usePoolInfo({
-    poolAddress: v3Info.pool?.token0?.wrapped?.address,
+    poolAddress,
     chainId,
   })
+
+  // Calculate APR - ensure we have a valid pool with required properties
+  // If pool is null but we have currencies, create a minimal valid PoolInfo
+  const poolForApr: PoolInfo = useMemo(() => {
+    if (pool) return pool as PoolInfo
+    // Ensure chainId is defined - use position.chainId as fallback
+    const validChainId = chainId || position.chainId
+    if (!validChainId) {
+      // This should never happen, but provide a safe fallback
+      console.warn('chainId is undefined for V3 position APR calculation')
+    }
+    // Create minimal PoolInfo if pool is null but we have currencies and poolAddress
+    // This ensures the hook always receives a valid PoolInfo object
+    if (currency0 && currency1 && poolAddress) {
+      return {
+        chainId: validChainId,
+        lpAddress: poolAddress,
+        token0: currency0,
+        token1: currency1,
+        protocol: Protocol.V3,
+      } as PoolInfo
+    }
+    // If currencies aren't available yet, use v3Info.pool tokens or create minimal PoolInfo
+    // The hook should handle this gracefully and return 0s for APR
+    // This should rarely happen as v3Info should provide currencies
+    // Use the best available currencies (prefer resolved from v3Info)
+    const token0 = currency0 || v3Info.pool?.token0
+    const token1 = currency1 || v3Info.pool?.token1
+
+    // Always return a PoolInfo, but with undefined tokens if not available
+    // The APR hook expects undefined, not empty objects
+    return {
+      chainId: validChainId,
+      lpAddress: poolAddress || ('0x0000000000000000000000000000000000000000' as const),
+      token0: token0 || undefined,
+      token1: token1 || undefined,
+      protocol: Protocol.V3,
+    } as PoolInfo
+  }, [pool, chainId, position.chainId, poolAddress, currency0, currency1, v3Info.pool])
+
+  const aprData = useV3PositionApr(poolForApr, position)
+  const lpApr = useMemo(() => (pool ? aprData.lpApr || 0 : 0), [aprData.lpApr, pool])
+  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
+  const totalApr = useMemo(() => {
+    if (!pool || aprData.denominator.isZero()) return 0
+    return aprData.numerator.div(aprData.denominator).toNumber()
+  }, [aprData.numerator, aprData.denominator, pool])
+  const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
   const aprButton = pool ? <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position} /> : null
 
@@ -118,6 +174,10 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     price0Usd,
     price1Usd,
     priceRangeDisplay,
+    lpApr,
+    farmApr,
+    totalApr,
+    hasFarm,
   }
 
   return (

@@ -16,6 +16,7 @@ import {
 } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
+import { displayApr } from '@pancakeswap/utils/displayApr'
 import { CurrencyLogo } from 'components/Logo'
 import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
 import dayjs from 'dayjs'
@@ -373,17 +374,17 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         <Column $minWidth="120px">
           <ColumnHeader>
             {hasFarm && '🌿 '}
-            {totalApr > 0 ? `${(totalApr * 100).toFixed(2)}%` : '-'}
+            {totalApr > 0 ? displayApr(totalApr) : '-'}
           </ColumnHeader>
           <FlexGap flexDirection="column" gap="4px">
             <Box>
               <AprLabel>{t('LP Fee APR')}</AprLabel>
-              <AprValue>{lpApr > 0 ? `${(lpApr * 100).toFixed(2)}%` : '-'}</AprValue>
+              <AprValue>{lpApr > 0 ? displayApr(lpApr) : '-'}</AprValue>
             </Box>
             {hasFarm && (
               <Box>
                 <AprLabel>{t('Farm APR')}</AprLabel>
-                <AprValue>{(farmApr ?? 0) > 0 ? `${((farmApr ?? 0) * 100).toFixed(2)}%` : '-'}</AprValue>
+                <AprValue>{(farmApr ?? 0) > 0 ? displayApr(farmApr ?? 0) : '-'}</AprValue>
               </Box>
             )}
           </FlexGap>

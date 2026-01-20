@@ -2,7 +2,7 @@ import { Protocol } from '@pancakeswap/farms'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { usePoolInfo } from 'state/farmsV4/hooks'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { V2LPDetail, StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
@@ -10,6 +10,7 @@ import { type PoolInfo } from 'state/farmsV4/state/type'
 import { V2PoolPositionAprButton } from '../../PoolAprButton'
 import { V2PositionActions } from '../../PositionActions/V2PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
+import { useV2PositionApr } from '../../../hooks/usePositionAPR'
 
 interface V2StablePositionRowProps {
   position: V2LPDetail | StableLPDetail
@@ -67,6 +68,16 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
 
   const isStaked = isV2 ? v2Position.isStaked : stablePosition.isStaked
 
+  // Calculate APR
+  const aprData = useV2PositionApr(pool as PoolInfo, isV2 ? v2Position : stablePosition)
+  const lpApr = useMemo(() => (pool ? aprData.lpApr || 0 : 0), [aprData.lpApr, pool])
+  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
+  const totalApr = useMemo(() => {
+    if (!pool || aprData.denominator.isZero()) return 0
+    return aprData.numerator.div(aprData.denominator).toNumber()
+  }, [aprData.numerator, aprData.denominator, pool])
+  const hasFarm = useMemo(() => Boolean(isStaked) || farmApr > 0, [isStaked, farmApr])
+
   const aprButton = pool ? (
     <V2PoolPositionAprButton pool={pool as PoolInfo} userPosition={isV2 ? v2Position : stablePosition} />
   ) : null
@@ -104,6 +115,10 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     price0Usd,
     price1Usd,
     priceRangeDisplay: null, // V2/Stable is full range
+    lpApr,
+    farmApr,
+    totalApr,
+    hasFarm,
   }
 
   return (
