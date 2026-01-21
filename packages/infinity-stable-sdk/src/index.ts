@@ -41,6 +41,7 @@ export {
   validateFee,
   validateAmplification,
   getPoolIdFromReceipt,
+  isInfinityStableSupported,
 } from './utils'
 
 // ABIs

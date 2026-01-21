@@ -6,7 +6,6 @@ import {
   decodeCLPoolParameters,
   getPoolId,
 } from '@pancakeswap/infinity-sdk'
-import { InfinityRouter } from '@pancakeswap/smart-router/evm'
 import uniq from 'lodash/uniq'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { paths } from 'state/info/api/schema'
@@ -15,7 +14,6 @@ import { publicClient } from 'utils/viem'
 import { Address, zeroAddress } from 'viem'
 import isUndefinedOrNull from '@pancakeswap/utils/isUndefinedOrNull'
 import { infinityStableHookABI, InfinityStableHookFactory } from '@pancakeswap/infinity-stable-sdk'
-import { ChainId } from '@pancakeswap/chains'
 import { InfinityCLPositionDetail, POSITION_STATUS } from '../../type'
 import { getAccountInfinityCLTokenIds, getAccountInfinityCLTokenIdsRecently } from './getAccountInfinityCLTokenIds'
 import { CLPoolInfo, fetchPoolInfo } from './getPoolInfo'
@@ -80,8 +78,6 @@ export const readCLPositions = async (chainId: number, tokenIds: number[]): Prom
       allowFailure: true,
     })
     .then((res) => res.map((item) => item.result))
-
-  console.log('readCLPositions positions', positions)
 
   const validPositions = positions.filter((p): p is NonNullable<typeof p> => Boolean(p))
   const poolCalls = validPositions.map((pos) => {
@@ -172,10 +168,9 @@ export const getAccountInfinityStablePositions = async (
 
   try {
     // Get hook addresses from HookFactory contract
-    const hookFactoryAddress = '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84' as Address
     const hookFactory = InfinityStableHookFactory.getInstance()
 
-    const hookAddresses = await hookFactory.getPools(hookFactoryAddress, client)
+    const hookAddresses = await hookFactory.getPools(client as PublicClient, chainId)
 
     if (!hookAddresses || hookAddresses.length === 0) {
       return []

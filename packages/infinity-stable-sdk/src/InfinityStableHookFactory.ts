@@ -1,5 +1,8 @@
 import { Address, PublicClient } from 'viem'
+import { ChainId } from '@pancakeswap/chains'
 import { infinityStableHookFactoryABI } from './abis/infinityStableHookFactoryABI'
+import { HOOK_INFINITY_STABLE_HOOK_FACTORY_ADDRESS } from './constants'
+import { isInfinityStableSupported } from './utils'
 
 // Module-level cache for pools data
 const poolsCache = new Map<string, { data: any[]; timestamp: number; poolCount: number }>()
@@ -24,12 +27,32 @@ export class InfinityStableHookFactory {
   }
 
   /**
+   * Get the hook factory address for a specific chain
+   */
+  static getHookFactoryAddress(chainId: ChainId): Address {
+    if (!isInfinityStableSupported(chainId)) {
+      throw new Error(`Unsupported chainId: ${chainId}`)
+    }
+    const address = HOOK_INFINITY_STABLE_HOOK_FACTORY_ADDRESS[chainId as ChainId.BSC | ChainId.BSC_TESTNET]
+    if (!address) {
+      throw new Error(`Unsupported chainId: ${chainId}`)
+    }
+    return address
+  }
+
+  /**
    * Get all pools from the hook factory contract
    * @param hookFactoryAddress The address of the hook factory contract
    * @param publicClient The viem public client for making contract calls
    * @returns Array of pool addresses
    */
-  async getPools(hookFactoryAddress: Address, publicClient: PublicClient): Promise<Address[]> {
+  async getPools(publicClient: PublicClient, chainId: ChainId): Promise<Address[]> {
+    if (!isInfinityStableSupported(chainId)) {
+      throw new Error(`Unsupported chainId: ${chainId}`)
+    }
+
+    const hookFactoryAddress = InfinityStableHookFactory.getHookFactoryAddress(chainId)
+
     const cacheKey = hookFactoryAddress
     const now = Date.now()
 

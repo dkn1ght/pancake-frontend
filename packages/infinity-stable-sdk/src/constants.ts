@@ -10,6 +10,14 @@ export const CL_STABLE_SWAP_POOL_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.B
 }
 
 /**
+ * InfinityStable Hook Factory contract addresses by chain
+ */
+export const HOOK_INFINITY_STABLE_HOOK_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.BSC_TESTNET, Address> = {
+  [ChainId.BSC]: '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84',
+  [ChainId.BSC_TESTNET]: '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84', // TODO: Update with actual testnet address
+}
+
+/**
  * Default null method ID
  */
 export const NULL_METHOD_ID = '0x00000000' as const

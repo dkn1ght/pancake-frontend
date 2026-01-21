@@ -49,10 +49,9 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
     }
 
     // Get hook addresses from HookFactory contract
-    const mockHookFactoryAddress = '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84' as Address
     const hookFactory = InfinityStableHookFactory.getInstance()
 
-    const ssHookAddresses: Address[] = await hookFactory.getPools(mockHookFactoryAddress, client)
+    const ssHookAddresses: Address[] = await hookFactory.getPools(client, chainId)
 
     const ssHookAddressesMetas = ssHookAddresses.map((hookAddress) => {
       return {

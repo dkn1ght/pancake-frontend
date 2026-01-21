@@ -1,4 +1,4 @@
-import { Currency } from '@pancakeswap/sdk'
+import { ChainId, Currency } from '@pancakeswap/sdk'
 import { Address } from 'viem'
 import invariant from 'tiny-invariant'
 
@@ -101,4 +101,8 @@ export function getPoolIdFromReceipt(receipt?: {
   }
 
   return undefined
+}
+
+export function isInfinityStableSupported(chainId: ChainId): boolean {
+  return chainId === ChainId.BSC || chainId === ChainId.BSC_TESTNET
 }
