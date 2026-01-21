@@ -311,16 +311,11 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
         </Cell>
         <Cell align="right">
           {earnings ? (
-            <Flex flexDirection="column" alignItems="flex-end">
-              <Text fontSize="12px" color="textSubtle">
-                {earnings.display}
-              </Text>
-              {/* <Text fontSize="12px" color="textSubtle">
-                {t('LP + Farm Fees')}
-              </Text> */}
-            </Flex>
+            <Text bold fontSize="14px">
+              {earnings.display}
+            </Text>
           ) : (
-            <Text fontSize="12px" color="textSubtle">
+            <Text bold fontSize="14px">
               -
             </Text>
           )}

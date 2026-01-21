@@ -15,6 +15,7 @@ import { InfinityBinPositionDetail } from 'state/farmsV4/state/accountPositions/
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
 import { BIG_ZERO } from '@pancakeswap/utils/bigNumber'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityBinPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
@@ -108,19 +109,11 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
   })
 
   const earnings = useMemo(() => {
-    const amount = infinityBinEarnings.data?.rewardsAmount
-      ? Number(
-          infinityBinEarnings.data.rewardsAmount.toFixed(
-            Math.min(infinityBinEarnings.data.rewardsAmount.currency.decimals, 18),
-          ),
-        )
-      : 0
     const usd =
       typeof infinityBinEarnings.data?.rewardsUSD === 'number' && infinityBinEarnings.data.rewardsUSD > 0
         ? infinityBinEarnings.data.rewardsUSD
         : null
-    const symbol = infinityBinEarnings.data?.rewardsAmount?.currency?.symbol || 'CAKE'
-    const display = usd ? `~$${formatNumber(usd)}` : amount > 0 ? `${formatNumber(amount)} ${symbol}` : '-'
+    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
     return { display }
   }, [infinityBinEarnings.data])
 

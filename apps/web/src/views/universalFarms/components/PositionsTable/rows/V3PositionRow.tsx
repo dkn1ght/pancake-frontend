@@ -16,6 +16,7 @@ import {
 import { Protocol } from '@pancakeswap/farms'
 import { PositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { type PoolInfo } from 'state/farmsV4/state/type'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { useV3CakeEarning } from '../../../hooks/useCakeEarning'
 import { V3PoolPositionAprButton } from '../../PoolAprButton'
 import { V3PositionActions } from '../../PositionActions/V3PositionActions'
@@ -62,8 +63,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
 
   const earnings = useMemo(() => {
     const usd = v3Earnings.earningsBusd && v3Earnings.earningsBusd > 0 ? v3Earnings.earningsBusd : null
-    const tokenAmount = v3Earnings.earningsAmount || 0
-    const display = usd ? `~$${formatNumber(usd)}` : tokenAmount > 0 ? `${formatNumber(tokenAmount)} CAKE` : '-'
+    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
     return { display }
   }, [v3Earnings])
 

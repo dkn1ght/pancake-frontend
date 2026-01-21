@@ -15,6 +15,7 @@ import { calculateTickBasedPriceRange, getTickAtLimitStatus, calculateTickLimits
 import { InfinityCLPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityCLPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
@@ -88,19 +89,11 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
   })
 
   const earnings = useMemo(() => {
-    const amount = infinityCLEarnings.data?.rewardsAmount
-      ? Number(
-          infinityCLEarnings.data.rewardsAmount.toFixed(
-            Math.min(infinityCLEarnings.data.rewardsAmount.currency.decimals, 18),
-          ),
-        )
-      : 0
     const usd =
       typeof infinityCLEarnings.data?.rewardsUSD === 'number' && infinityCLEarnings.data.rewardsUSD > 0
         ? infinityCLEarnings.data.rewardsUSD
         : null
-    const symbol = infinityCLEarnings.data?.rewardsAmount?.currency?.symbol || 'CAKE'
-    const display = usd ? `~$${formatNumber(usd)}` : amount > 0 ? `${formatNumber(amount)} ${symbol}` : '-'
+    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
     return { display }
   }, [infinityCLEarnings.data])
 
