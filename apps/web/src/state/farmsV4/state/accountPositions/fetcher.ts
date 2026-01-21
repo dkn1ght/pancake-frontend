@@ -734,7 +734,7 @@ export const getInfinityStablePairDetails = async (
       farmingBoostedAmount,
       farmingBoosterMultiplier,
       isStaked,
-      protocol: Protocol.STABLE as Protocol.STABLE,
+      protocol: Protocol.InfinitySTABLE as Protocol.InfinitySTABLE,
     }
   })
 
