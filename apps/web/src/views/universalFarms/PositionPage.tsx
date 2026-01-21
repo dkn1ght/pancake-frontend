@@ -49,6 +49,7 @@ import { positionEarningAmountAtom } from './hooks/usePositionEarningAmount'
 import { getPositionKey } from './components/PositionItem/PositionCard'
 import { matchPositionSearch } from './utils/matchPositionSearch'
 import { useSolanaV3PositionItems } from './hooks/useSolanaV3Positions'
+import { useStableInfinityPositions } from './hooks/useStableInfinityPositions'
 
 const ToggleWrapper = styled.div`
   display: inline-flex;
@@ -230,8 +231,21 @@ export const PositionPage = () => {
     farmsOnly,
   })
 
+  const { stablePositions: infinityStablePositions, stableLoading: infinityStableLoading } = useStableInfinityPositions(
+    {
+      selectedNetwork,
+      selectedTokens,
+      positionStatus,
+      farmsOnly,
+    },
+  )
+
+  console.log('infinityStableLoading', infinityStableLoading)
+  console.log('infinityStablePositions', infinityStablePositions)
+
   const allPositionList = useMemo(() => {
     const unifiedList = [
+      ...infinityStablePositions,
       ...infinityPositions,
       ...v3Positions,
       ...solanaPositions,

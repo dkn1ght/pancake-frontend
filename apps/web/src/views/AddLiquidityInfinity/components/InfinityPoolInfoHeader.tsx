@@ -26,6 +26,10 @@ export const InfinityPoolInfoHeader = ({
   const hookData = useHookByPoolId(chainId, poolId)
   const { currency0, currency1 } = useCurrencyByPoolId({ chainId, poolId })
 
+  console.log('InfinityPoolInfoHeader poolInfo', poolInfo)
+
+  console.log('InfinityPoolInfoHeader hookData', hookData)
+
   const [inverted, setInverted] = useInverted()
 
   const symbol0 = useMemo(

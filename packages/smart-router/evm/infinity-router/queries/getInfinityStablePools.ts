@@ -53,7 +53,7 @@ const poolsCache = new Map<string, { data: any[]; timestamp: number; poolCount: 
  * Mock Hook Factory for Stable Swap
  * This should eventually call the actual hook factory contract
  */
-class InfinityStableHookFactory {
+export class InfinityStableHookFactory {
   private static instance: InfinityStableHookFactory | null = null
 
   private readonly CACHE_DURATION = 5 * 60 * 1000 // 5 minutes in milliseconds
@@ -69,8 +69,8 @@ class InfinityStableHookFactory {
   }
 
   // implement getPools
-  async getPools(contractAddress: Address, publicClient: PublicClient): Promise<any[]> {
-    const cacheKey = `${contractAddress}}`
+  async getPools(hookFactoryAddress: Address, publicClient: PublicClient): Promise<any[]> {
+    const cacheKey = `${hookFactoryAddress}}`
     const now = Date.now()
 
     // Check if cache is valid
@@ -93,7 +93,7 @@ class InfinityStableHookFactory {
       let poolCount = 0
       try {
         const poolCountResult = await publicClient.readContract({
-          address: contractAddress,
+          address: hookFactoryAddress,
           abi: infinityStableHookFactoryABI,
           functionName: 'pool_count',
         })
@@ -122,7 +122,7 @@ class InfinityStableHookFactory {
       for (let i = 0; i < poolCount; i++) {
         // eslint-disable-next-line no-await-in-loop
         const pool = await publicClient.readContract({
-          address: contractAddress,
+          address: hookFactoryAddress,
           abi: infinityStableHookFactoryABI,
           functionName: 'pool_list',
           args: [i],

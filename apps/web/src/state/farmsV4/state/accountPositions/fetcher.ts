@@ -6,13 +6,14 @@ import {
   getFarmConfigKey,
   UniversalFarmConfig,
 } from '@pancakeswap/farms'
-import { CurrencyAmount, ERC20Token, Pair, Token, pancakePairV2ABI } from '@pancakeswap/sdk'
+import { CurrencyAmount, ERC20Token, Pair, Percent, Price, Token, pancakePairV2ABI } from '@pancakeswap/sdk'
 import { LegacyStableSwapPair } from '@pancakeswap/smart-router/legacy-router'
 import { deserializeToken } from '@pancakeswap/token-lists'
 import { getBalanceNumber } from '@pancakeswap/utils/formatBalance'
 import BigNumber from 'bignumber.js'
 import { infoStableSwapABI } from 'config/abi/infoStableSwap'
 import { v2BCakeWrapperABI } from 'config/abi/v2BCakeWrapper'
+import { infinityStableHookABI } from 'views/StableInfinity/sdk/abis/infinityStableHookABI'
 import { BASES_TO_TRACK_LIQUIDITY_FOR, PINNED_PAIRS } from 'config/constants/exchange'
 import memoize from 'lodash/memoize'
 import uniqWith from 'lodash/uniqWith'
@@ -22,6 +23,7 @@ import { publicClient } from 'utils/viem'
 import { Address, erc20Abi, zeroAddress } from 'viem'
 import { StablePoolInfo, V2PoolInfo } from '../type'
 import { StableLPDetail, V2LPDetail } from './type'
+import { getAccountInfinityStablePositions } from './fetcher/infinity/getAccountInfinityCLPositions'
 
 /**
  * Given two tokens return the liquidity token that represents its liquidity shares
@@ -432,5 +434,309 @@ export const getStablePairDetails = async (
       protocol: Protocol.STABLE as Protocol.STABLE,
     }
   })
+  return result
+}
+
+export const getInfinityStablePairDetails = async (
+  chainId: number,
+  account: Address,
+  positions: Array<{ hookAddress: Address; lpBalance: bigint }>,
+): Promise<StableLPDetail[]> => {
+  const client = publicClient({ chainId })
+
+  if (!account || !client || !positions.length) return []
+
+  const farmsMap = await fetchAllUniversalFarmsMap()
+
+  // Get token addresses for each hook
+  const tokenAddressCalls = positions.flatMap((pos) => [
+    {
+      abi: infinityStableHookABI,
+      address: pos.hookAddress,
+      functionName: 'coins',
+      args: [0],
+    },
+    {
+      abi: infinityStableHookABI,
+      address: pos.hookAddress,
+      functionName: 'coins',
+      args: [1],
+    },
+  ])
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const tokenAddressesMulticallResult = await client.multicall({
+    contracts: tokenAddressCalls as any,
+    allowFailure: true,
+  })
+
+  const tokenAddressesResults: Address[] = tokenAddressesMulticallResult.map((item) => {
+    if (item.status === 'success' && item.result) {
+      return item.result as Address
+    }
+    return zeroAddress
+  })
+
+  // Get token info (decimals, symbol, name) for all unique token addresses
+  const uniqueTokenAddresses = Array.from(new Set(tokenAddressesResults.filter((addr) => addr !== zeroAddress)))
+  const tokenInfoCalls = uniqueTokenAddresses.flatMap((address) => [
+    {
+      abi: erc20Abi,
+      address,
+      functionName: 'decimals',
+      args: [],
+    },
+    {
+      abi: erc20Abi,
+      address,
+      functionName: 'symbol',
+      args: [],
+    },
+    {
+      abi: erc20Abi,
+      address,
+      functionName: 'name',
+      args: [],
+    },
+  ])
+
+  const tokenInfoResults = await client
+    .multicall({
+      contracts: tokenInfoCalls,
+      allowFailure: true,
+    })
+    .then((res) => {
+      const results: Record<Address, { decimals: number; symbol: string; name: string }> = {}
+      uniqueTokenAddresses.forEach((address, index) => {
+        const baseIndex = index * 3
+        const decimals = tokenInfoCalls[baseIndex]?.functionName === 'decimals' ? res[baseIndex]?.result : undefined
+        const symbol = tokenInfoCalls[baseIndex + 1]?.functionName === 'symbol' ? res[baseIndex + 1]?.result : undefined
+        const name = tokenInfoCalls[baseIndex + 2]?.functionName === 'name' ? res[baseIndex + 2]?.result : undefined
+
+        if (decimals && symbol && name) {
+          results[address] = {
+            decimals: Number(decimals),
+            symbol: symbol as string,
+            name: name as string,
+          }
+        }
+      })
+      return results
+    })
+
+  // Create token objects
+  const createToken = (address: Address): ERC20Token | null => {
+    if (address === zeroAddress) return null
+    const info = tokenInfoResults[address]
+    if (!info) return null
+    return new ERC20Token(chainId, address, info.decimals, info.symbol, info.name)
+  }
+
+  // Build stable pairs
+  const stablePairs: LegacyStableSwapPair[] = []
+  for (let i = 0; i < positions.length; i++) {
+    const pos = positions[i]
+    const token0Address = tokenAddressesResults[i * 2]
+    const token1Address = tokenAddressesResults[i * 2 + 1]
+
+    const token0 = createToken(token0Address)
+    const token1 = createToken(token1Address)
+
+    if (!token0 || !token1) continue
+
+    // Sort tokens
+    const [sortedToken0, sortedToken1] = token0.sortsBefore(token1) ? [token0, token1] : [token1, token0]
+
+    // Create LegacyStableSwapPair manually (createStableSwapPair is not exported from package)
+    const pair: LegacyStableSwapPair = {
+      token0: sortedToken0,
+      token1: sortedToken1,
+      reserve0: CurrencyAmount.fromRawAmount(sortedToken0, '0'),
+      reserve1: CurrencyAmount.fromRawAmount(sortedToken1, '0'),
+      stableSwapAddress: pos.hookAddress,
+      lpAddress: pos.hookAddress, // hook is the LP token
+      infoStableSwapAddress: pos.hookAddress,
+      liquidityToken: new ERC20Token(chainId, pos.hookAddress, 18, 'Stable-LP', 'Pancake StableSwap LPs'),
+      price: new Price(sortedToken0, sortedToken1, '0', '1'),
+      fee: new Percent(0),
+      adminFee: new Percent(0),
+      involvesToken: (token) => token.equals(sortedToken0) || token.equals(sortedToken1),
+      stableLpFee: 0,
+      stableTotalFee: 0,
+      stableLpFeeRateOfTotalFee: 0,
+    }
+
+    stablePairs.push(pair)
+  }
+
+  if (!stablePairs.length) return []
+
+  // Get bCakeWrapper addresses
+  const bCakeWrapperAddresses = await Promise.all(
+    stablePairs.map((pair) => getBCakeWrapperAddress(pair.lpAddress, chainId, farmsMap)),
+  )
+
+  // Get balances, total supplies, and farming info
+  const balanceCalls = stablePairs.map((pair) => ({
+    abi: erc20Abi,
+    address: pair.liquidityToken.address,
+    functionName: 'balanceOf',
+    args: [account] as const,
+  }))
+
+  const totalSupplyCalls = stablePairs.map((pair) => ({
+    abi: erc20Abi,
+    address: pair.liquidityToken.address,
+    functionName: 'totalSupply',
+    args: [],
+  }))
+
+  const farmingCalls = bCakeWrapperAddresses.map((address) => {
+    if (address === '0x') {
+      return {
+        abi: v2BCakeWrapperABI,
+        address: zeroAddress,
+        functionName: 'userInfo',
+        args: [account] as const,
+      }
+    }
+    return {
+      abi: v2BCakeWrapperABI,
+      address,
+      functionName: 'userInfo',
+      args: [account] as const,
+    } as const
+  })
+
+  const [balances, totalSupplies, farming] = await Promise.all([
+    client
+      .multicall({
+        contracts: balanceCalls,
+        allowFailure: true,
+      })
+      .then((res) => res.map((item) => item.result ?? 0n)),
+    client
+      .multicall({
+        contracts: totalSupplyCalls,
+        allowFailure: true,
+      })
+      .then((res) => res.map((item) => item.result ?? 0n)),
+    client
+      .multicall({
+        contracts: farmingCalls,
+        allowFailure: true,
+      })
+      .then((res) => res.map((item) => item.result ?? Array(5).fill(0n))),
+  ])
+
+  // Calculate deposited amounts using calc_withdraw_one_coin
+  // Note: calc_withdraw_one_coin takes (uint256 _burn_amount, int128 i)
+  const nativeCalcCoinsAmountCalls = stablePairs.map((pair, index) => ({
+    abi: infinityStableHookABI,
+    address: pair.stableSwapAddress,
+    functionName: 'calc_withdraw_one_coin',
+    args: [balances[index], 0n] as const, // 0 for token0 (int128)
+  }))
+
+  const nativeCalcCoinsAmountCalls1 = stablePairs.map((pair, index) => ({
+    abi: infinityStableHookABI,
+    address: pair.stableSwapAddress,
+    functionName: 'calc_withdraw_one_coin',
+    args: [balances[index], 1n] as const, // 1 for token1 (int128)
+  }))
+
+  const farmingCalcCoinsAmountCalls = stablePairs.map((pair, index) => ({
+    abi: infinityStableHookABI,
+    address: pair.stableSwapAddress,
+    functionName: 'calc_withdraw_one_coin',
+    args: [farming[index]?.[0] ?? 0n, 0n] as const,
+  }))
+
+  const farmingCalcCoinsAmountCalls1 = stablePairs.map((pair, index) => ({
+    abi: infinityStableHookABI,
+    address: pair.stableSwapAddress,
+    functionName: 'calc_withdraw_one_coin',
+    args: [farming[index]?.[0] ?? 0n, 1n] as const,
+  }))
+
+  // Calculate deposited amounts using calc_withdraw_one_coin
+  // Using separate calls to avoid TypeScript type depth issues
+  const nativeToken0Multicall = await client.multicall({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    contracts: nativeCalcCoinsAmountCalls as any,
+    allowFailure: true,
+  })
+  const nativeToken0Amounts = nativeToken0Multicall.map((item) =>
+    item.status === 'success' && item.result ? item.result : 0n,
+  )
+
+  const nativeToken1Multicall = await client.multicall({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    contracts: nativeCalcCoinsAmountCalls1 as any,
+    allowFailure: true,
+  })
+  const nativeToken1Amounts = nativeToken1Multicall.map((item) =>
+    item.status === 'success' && item.result ? item.result : 0n,
+  )
+
+  const farmingToken0Multicall = await client.multicall({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    contracts: farmingCalcCoinsAmountCalls as any,
+    allowFailure: true,
+  })
+  const farmingToken0Amounts = farmingToken0Multicall.map((item) =>
+    item.status === 'success' && item.result ? item.result : 0n,
+  )
+
+  const farmingToken1Multicall = await client.multicall({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    contracts: farmingCalcCoinsAmountCalls1 as any,
+    allowFailure: true,
+  })
+  const farmingToken1Amounts = farmingToken1Multicall.map((item) =>
+    item.status === 'success' && item.result ? item.result : 0n,
+  )
+
+  const farmConfig = await fetchAllUniversalFarms()
+
+  const result = stablePairs.map((pair, index) => {
+    const nativeBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, balances[index])
+    const farmingInfo = farming[index]
+    let farmingBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
+    let farmingBoosterMultiplier = 0
+    let farmingBoostedAmount = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
+    if (farmingInfo) {
+      farmingBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, farmingInfo[0].toString())
+      farmingBoosterMultiplier = new BigNumber(Number(farmingInfo[2])).div(1000000000000).toNumber()
+      farmingBoostedAmount = CurrencyAmount.fromRawAmount(pair.liquidityToken, farmingInfo[3].toString())
+    }
+    const { token0, token1 } = pair
+    const totalSupply = CurrencyAmount.fromRawAmount(pair.liquidityToken, totalSupplies[index].toString())
+
+    const nativeDeposited0 = CurrencyAmount.fromRawAmount(token0.wrapped, nativeToken0Amounts[index].toString())
+    const nativeDeposited1 = CurrencyAmount.fromRawAmount(token1.wrapped, nativeToken1Amounts[index].toString())
+
+    const farmingDeposited0 = CurrencyAmount.fromRawAmount(token0.wrapped, farmingToken0Amounts[index].toString())
+    const farmingDeposited1 = CurrencyAmount.fromRawAmount(token1.wrapped, farmingToken1Amounts[index].toString())
+
+    const STABLE_UNIVERSAL_FARMS = farmConfig.filter((farm) => farm.protocol === Protocol.STABLE)
+    const isStaked = !!STABLE_UNIVERSAL_FARMS.find((farm) => farm.lpAddress === pair.lpAddress)
+
+    return {
+      nativeBalance,
+      farmingBalance,
+      pair,
+      totalSupply,
+      nativeDeposited0,
+      farmingDeposited0,
+      nativeDeposited1,
+      farmingDeposited1,
+      farmingBoostedAmount,
+      farmingBoosterMultiplier,
+      isStaked,
+      protocol: Protocol.STABLE as Protocol.STABLE,
+    }
+  })
+
   return result
 }

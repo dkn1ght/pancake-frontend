@@ -6,6 +6,7 @@ import {
   decodeCLPoolParameters,
   getPoolId,
 } from '@pancakeswap/infinity-sdk'
+import { InfinityRouter } from '@pancakeswap/smart-router/evm'
 import uniq from 'lodash/uniq'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { paths } from 'state/info/api/schema'
@@ -13,6 +14,8 @@ import { getInfinityPositionManagerAddress } from 'utils/addressHelpers'
 import { publicClient } from 'utils/viem'
 import { Address, zeroAddress } from 'viem'
 import isUndefinedOrNull from '@pancakeswap/utils/isUndefinedOrNull'
+import { infinityStableHookABI } from 'views/StableInfinity/sdk/abis/infinityStableHookABI'
+import { ChainId } from '@pancakeswap/chains'
 import { InfinityCLPositionDetail, POSITION_STATUS } from '../../type'
 import { getAccountInfinityCLTokenIds, getAccountInfinityCLTokenIdsRecently } from './getAccountInfinityCLTokenIds'
 import { CLPoolInfo, fetchPoolInfo } from './getPoolInfo'
@@ -77,6 +80,8 @@ export const readCLPositions = async (chainId: number, tokenIds: number[]): Prom
       allowFailure: true,
     })
     .then((res) => res.map((item) => item.result))
+
+  console.log('readCLPositions positions', positions)
 
   const validPositions = positions.filter((p): p is NonNullable<typeof p> => Boolean(p))
   const poolCalls = validPositions.map((pos) => {
@@ -151,6 +156,54 @@ export const fetchAccountInfinityCLPositions = async (
     return rows
   } catch (e) {
     console.error(e)
+    return []
+  }
+}
+
+export const getAccountInfinityStablePositions = async (
+  chainId: number,
+  account: Address,
+): Promise<Array<{ hookAddress: Address; lpBalance: bigint }>> => {
+  const client = publicClient({ chainId })
+
+  if (!client || !account || !chainId) {
+    return []
+  }
+
+  try {
+    // Get hook addresses from HookFactory contract
+    const hookFactoryAddress = '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84' as Address
+    const hookFactory = InfinityRouter.InfinityStableHookFactory.getInstance()
+
+    const hookAddresses = await hookFactory.getPools(hookFactoryAddress, client)
+
+    if (!hookAddresses || hookAddresses.length === 0) {
+      return []
+    }
+
+    // Multicall the balanceOf for the hook addresses of account
+    const balanceResults = await client.multicall({
+      contracts: hookAddresses.map((hookAddress) => ({
+        abi: infinityStableHookABI,
+        address: hookAddress,
+        functionName: 'balanceOf',
+        args: [account],
+      })) as any,
+      allowFailure: true,
+    })
+
+    // Map results and filter to only hooks with balance > 0
+    const positionsWithBalance = hookAddresses
+      .map((hookAddress, index) => {
+        const result = balanceResults[index]
+        const lpBalance = result.status === 'success' && result.result ? BigInt(result.result.toString()) : 0n
+        return { hookAddress, lpBalance }
+      })
+      .filter((position) => position.lpBalance > 0n)
+
+    return positionsWithBalance
+  } catch (error) {
+    console.error('Error fetching Infinity Stable positions:', error)
     return []
   }
 }
