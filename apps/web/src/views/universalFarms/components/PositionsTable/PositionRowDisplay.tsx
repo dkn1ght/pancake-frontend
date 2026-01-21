@@ -315,9 +315,9 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
               <Text fontSize="12px" color="textSubtle">
                 {earnings.display}
               </Text>
-              <Text fontSize="12px" color="textSubtle">
+              {/* <Text fontSize="12px" color="textSubtle">
                 {t('LP + Farm Fees')}
-              </Text>
+              </Text> */}
             </Flex>
           ) : (
             <Text fontSize="12px" color="textSubtle">
@@ -328,9 +328,9 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
         <Cell align="right">
           <Flex flexDirection="column" alignItems="flex-end" data-interactive>
             {aprButton}
-            <Text fontSize="12px" color="textSubtle">
+            {/* <Text fontSize="12px" color="textSubtle">
               {t('LP + Farm APR')}
-            </Text>
+            </Text> */}
           </Flex>
         </Cell>
         <Cell align="right">
