@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo } from 'react'
 import { usePublicClient } from 'wagmi'
-import { InfinityStableHook } from '../sdk/InfinityStableHook'
+import { InfinityStableHook } from '@pancakeswap/infinity-stable-sdk'
 
 interface UseCalcTokenAmountParams {
   poolAddress: string

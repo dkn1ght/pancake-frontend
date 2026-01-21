@@ -10,7 +10,12 @@ import { getViemErrorMessage } from 'utils/errors'
 import { useToast } from '@pancakeswap/uikit'
 import { useTranslation } from '@pancakeswap/localization'
 import { transactionErrorToUserReadableMessage } from 'utils/transactionErrorToUserReadableMessage'
-import { InfinityStablePoolFactory, type CreateInfinityStablePoolOptions, type PoolPreset, TokenType } from '../sdk'
+import {
+  InfinityStablePoolFactory,
+  type CreateInfinityStablePoolOptions,
+  type PoolPreset,
+  TokenType,
+} from '@pancakeswap/infinity-stable-sdk'
 
 interface CreateInfinityStablePoolParams extends Omit<CreateInfinityStablePoolOptions, 'tokenA' | 'tokenB'> {
   tokenA: Currency

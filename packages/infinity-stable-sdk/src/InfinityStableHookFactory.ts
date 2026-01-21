@@ -1,0 +1,103 @@
+import { Address, PublicClient } from 'viem'
+import { infinityStableHookFactoryABI } from './abis/infinityStableHookFactoryABI'
+
+// Module-level cache for pools data
+const poolsCache = new Map<string, { data: any[]; timestamp: number; poolCount: number }>()
+
+/**
+ * Hook Factory for Stable Swap
+ * Manages fetching pools from the hook factory contract with caching
+ */
+export class InfinityStableHookFactory {
+  private static instance: InfinityStableHookFactory | null = null
+
+  private readonly CACHE_DURATION = 5 * 60 * 1000 // 5 minutes in milliseconds
+
+  /**
+   * Get the singleton instance
+   */
+  static getInstance(): InfinityStableHookFactory {
+    if (!InfinityStableHookFactory.instance) {
+      InfinityStableHookFactory.instance = new InfinityStableHookFactory()
+    }
+    return InfinityStableHookFactory.instance
+  }
+
+  /**
+   * Get all pools from the hook factory contract
+   * @param hookFactoryAddress The address of the hook factory contract
+   * @param publicClient The viem public client for making contract calls
+   * @returns Array of pool addresses
+   */
+  async getPools(hookFactoryAddress: Address, publicClient: PublicClient): Promise<Address[]> {
+    const cacheKey = hookFactoryAddress
+    const now = Date.now()
+
+    // Check if cache is valid
+    const cachedData = poolsCache.get(cacheKey)
+    if (cachedData && now - cachedData.timestamp < this.CACHE_DURATION) {
+      // eslint-disable-next-line no-console
+      console.log(
+        'InfinityStableHookFactory: returning cached pools (cache age:',
+        Math.round((now - cachedData.timestamp) / 1000),
+        'seconds)',
+      )
+      return cachedData.data
+    }
+
+    // eslint-disable-next-line no-console
+    console.log('InfinityStableHookFactory: cache miss, calling getPools from contract')
+    // First, get the current pool count
+
+    try {
+      let poolCount = 0
+      try {
+        const poolCountResult = await publicClient.readContract({
+          address: hookFactoryAddress,
+          abi: infinityStableHookFactoryABI,
+          functionName: 'pool_count',
+        })
+
+        poolCount = Number(poolCountResult?.toString())
+      } catch (error) {
+        throw new Error(`pool_count() call failed: ${error}`)
+      }
+
+      // If we have cached data and pool count hasn't changed, return cached data
+      if (cachedData && cachedData.poolCount === poolCount) {
+        // Update timestamp to extend cache validity
+        const updatedCache = { ...cachedData, timestamp: now }
+        poolsCache.set(cacheKey, updatedCache)
+        return updatedCache.data
+      }
+      if (poolCount === 0) {
+        // Cache empty result
+        const emptyCache = { data: [], timestamp: now, poolCount }
+        poolsCache.set(cacheKey, emptyCache)
+        return []
+      }
+
+      // TODO: optimize this to use a single call
+      const pools: Address[] = []
+      for (let i = 0; i < poolCount; i++) {
+        // eslint-disable-next-line no-await-in-loop
+        const pool = await publicClient.readContract({
+          address: hookFactoryAddress,
+          abi: infinityStableHookFactoryABI,
+          functionName: 'pool_list',
+          args: [BigInt(i)],
+        })
+        pools.push(pool as Address)
+      }
+
+      // Cache the result with pool count
+      const newCache = { data: pools, timestamp: now, poolCount }
+      poolsCache.set(cacheKey, newCache)
+      return pools
+    } catch (error) {
+      // eslint-disable-next-line no-console
+      console.error('InfinityStableHookFactory Error: getPools() call failed', error)
+      return []
+    }
+  }
+}

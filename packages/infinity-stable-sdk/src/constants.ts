@@ -10,11 +10,6 @@ export const CL_STABLE_SWAP_POOL_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.B
 }
 
 /**
- * Zero address constant
- */
-export const ADDRESS_ZERO = '0x0000000000000000000000000000000000000000' as Address
-
-/**
  * Default null method ID
  */
 export const NULL_METHOD_ID = '0x00000000' as const

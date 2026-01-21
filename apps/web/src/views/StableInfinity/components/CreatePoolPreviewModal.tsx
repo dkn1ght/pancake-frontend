@@ -7,7 +7,7 @@ import TransactionConfirmationModal from 'components/TransactionConfirmationModa
 import { styled } from 'styled-components'
 import DoubleCurrencyLogo from 'components/Logo/DoubleLogo'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
-import { PRESET_CONFIGS, type PoolPreset } from '../sdk'
+import { PRESET_CONFIGS, type PoolPreset } from '@pancakeswap/infinity-stable-sdk'
 
 const ParameterRow = styled(Flex)`
   justify-content: space-between;

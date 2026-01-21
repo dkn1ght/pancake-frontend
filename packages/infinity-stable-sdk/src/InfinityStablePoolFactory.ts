@@ -4,13 +4,14 @@ import { Address, Hex, encodeFunctionData, toHex } from 'viem'
 import invariant from 'tiny-invariant'
 
 import { infinityStablePoolFactoryABI } from './abis/infinityStablePoolFactoryABI'
-import { CL_STABLE_SWAP_POOL_FACTORY_ADDRESS, ADDRESS_ZERO, NULL_METHOD_ID } from './constants'
+import { CL_STABLE_SWAP_POOL_FACTORY_ADDRESS, NULL_METHOD_ID } from './constants'
 import {
   CreateInfinityStablePoolOptions,
   CreatePoolAndAddLiquidityOptions,
   MethodParameters,
   PoolPreset,
   PRESET_CONFIGS,
+  ADDRESS_ZERO,
 } from './types'
 
 /**

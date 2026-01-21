@@ -1,7 +1,6 @@
 import React, { createContext, useContext, useState, useMemo, useCallback } from 'react'
 import { Address, Hex } from 'viem'
-import { TokenType, TokenConfig } from '../sdk/types'
-import { ADDRESS_ZERO, NULL_METHOD_ID } from '../sdk/constants'
+import { TokenType, TokenConfig, ADDRESS_ZERO, NULL_METHOD_ID } from '@pancakeswap/infinity-stable-sdk'
 
 interface TokenConfigContextValue {
   tokenAConfig: TokenConfig

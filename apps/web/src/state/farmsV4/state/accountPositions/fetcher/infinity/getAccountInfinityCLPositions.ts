@@ -14,7 +14,7 @@ import { getInfinityPositionManagerAddress } from 'utils/addressHelpers'
 import { publicClient } from 'utils/viem'
 import { Address, zeroAddress } from 'viem'
 import isUndefinedOrNull from '@pancakeswap/utils/isUndefinedOrNull'
-import { infinityStableHookABI } from 'views/StableInfinity/sdk/abis/infinityStableHookABI'
+import { infinityStableHookABI, InfinityStableHookFactory } from '@pancakeswap/infinity-stable-sdk'
 import { ChainId } from '@pancakeswap/chains'
 import { InfinityCLPositionDetail, POSITION_STATUS } from '../../type'
 import { getAccountInfinityCLTokenIds, getAccountInfinityCLTokenIdsRecently } from './getAccountInfinityCLTokenIds'
@@ -173,7 +173,7 @@ export const getAccountInfinityStablePositions = async (
   try {
     // Get hook addresses from HookFactory contract
     const hookFactoryAddress = '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84' as Address
-    const hookFactory = InfinityRouter.InfinityStableHookFactory.getInstance()
+    const hookFactory = InfinityStableHookFactory.getInstance()
 
     const hookAddresses = await hookFactory.getPools(hookFactoryAddress, client)
 

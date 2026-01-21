@@ -1,6 +1,6 @@
 import { useMemo, useCallback } from 'react'
 import { usePublicClient, useSendTransaction } from 'wagmi'
-import { InfinityStableHook } from '../sdk/InfinityStableHook'
+import { InfinityStableHook } from '@pancakeswap/infinity-stable-sdk'
 
 interface UseAddLiquidityInfinityStablePoolParams {
   poolAddress: string

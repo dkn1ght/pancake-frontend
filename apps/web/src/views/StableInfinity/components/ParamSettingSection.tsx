@@ -29,10 +29,14 @@ import { useCurrencyBalances } from 'state/wallet/hooks'
 import { maxAmountSpend } from 'utils/maxAmountSpend'
 
 import { isEvm } from '@pancakeswap/chains'
-import { type PoolPreset, TokenType } from '../sdk'
-import { ADDRESS_ZERO, NULL_METHOD_ID } from '../sdk/constants'
+import {
+  type PoolPreset,
+  TokenType,
+  ADDRESS_ZERO,
+  NULL_METHOD_ID,
+  InfinityStablePoolFactory,
+} from '@pancakeswap/infinity-stable-sdk'
 import { useTokenConfig } from '../contexts/TokenConfigContext'
-import { InfinityStablePoolFactory } from '../sdk'
 
 type PresetType = PoolPreset
 

@@ -8,12 +8,12 @@ import { type Currency } from '@pancakeswap/swap-sdk-core'
 import { useCurrencies } from 'views/CreateLiquidityPool/hooks/useCurrencies'
 import { chainIdToExplorerInfoChainName } from 'state/info/api/client'
 import { isEvm } from '@pancakeswap/chains'
+import { getPoolIdFromReceipt } from '@pancakeswap/infinity-stable-sdk'
 import { TokenConfigProvider, useTokenConfig } from '../contexts/TokenConfigContext'
 import { InfinityStableFieldSelectCurrencies } from './FieldSelectCurrency'
 import { ParamSettingSection } from './ParamSettingSection'
 import { CreatePoolPreviewModal } from './CreatePoolPreviewModal'
 import { useCreateInfinityStablePool } from '../hooks/useCreateInfinityStablePool'
-import { getPoolIdFromReceipt } from '../sdk/utils'
 
 export const CreateStableSwapForm = () => {
   return (

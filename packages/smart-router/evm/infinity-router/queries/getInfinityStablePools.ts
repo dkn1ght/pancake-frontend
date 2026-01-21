@@ -5,142 +5,14 @@ import {
   INFI_CL_POOL_MANAGER_ADDRESSES,
   isInfinitySupported,
 } from '@pancakeswap/infinity-sdk'
-import { Address, PublicClient } from 'viem'
+import { InfinityStableHookFactory } from '@pancakeswap/infinity-stable-sdk'
+import { Address } from 'viem'
 import { GetInfinityCandidatePoolsParams } from '../types'
 import { getPairCombinations } from '../../v3-router/functions'
 import { createOnChainPoolFactory } from '../../v3-router/providers'
 import { InfinityStablePool, PoolType } from '../../v3-router/types'
 import { PoolMeta } from '../../v3-router/providers/poolProviders/internalTypes'
 import { infinityStableHookABI } from './abi'
-
-// find_pool_for_coins(_from: address, _to: address, i: uint256 = 0) -> address:
-const infinityStableHookFactoryABI = [
-  {
-    stateMutability: 'view',
-    type: 'function',
-    name: 'pool_list',
-    inputs: [
-      {
-        name: 'arg0',
-        type: 'uint256',
-      },
-    ],
-    outputs: [
-      {
-        name: '',
-        type: 'address',
-      },
-    ],
-  },
-  {
-    stateMutability: 'view',
-    type: 'function',
-    name: 'pool_count',
-    inputs: [],
-    outputs: [
-      {
-        name: '',
-        type: 'uint256',
-      },
-    ],
-  },
-]
-
-// Module-level cache for pools data
-const poolsCache = new Map<string, { data: any[]; timestamp: number; poolCount: number }>()
-
-/**
- * Mock Hook Factory for Stable Swap
- * This should eventually call the actual hook factory contract
- */
-export class InfinityStableHookFactory {
-  private static instance: InfinityStableHookFactory | null = null
-
-  private readonly CACHE_DURATION = 5 * 60 * 1000 // 5 minutes in milliseconds
-
-  /**
-   * Get the singleton instance
-   */
-  static getInstance(): InfinityStableHookFactory {
-    if (!InfinityStableHookFactory.instance) {
-      InfinityStableHookFactory.instance = new InfinityStableHookFactory()
-    }
-    return InfinityStableHookFactory.instance
-  }
-
-  // implement getPools
-  async getPools(hookFactoryAddress: Address, publicClient: PublicClient): Promise<any[]> {
-    const cacheKey = `${hookFactoryAddress}}`
-    const now = Date.now()
-
-    // Check if cache is valid
-    const cachedData = poolsCache.get(cacheKey)
-    if (cachedData && now - cachedData.timestamp < this.CACHE_DURATION) {
-      // eslint-disable-next-line no-console
-      console.log(
-        'InfinityStableHookFactory: returning cached pools (cache age:',
-        Math.round((now - cachedData.timestamp) / 1000),
-        'seconds)',
-      )
-      return cachedData.data
-    }
-
-    // eslint-disable-next-line no-console
-    console.log('InfinityStableHookFactory: cache miss, calling getPools from contract')
-    // First, get the current pool count
-
-    try {
-      let poolCount = 0
-      try {
-        const poolCountResult = await publicClient.readContract({
-          address: hookFactoryAddress,
-          abi: infinityStableHookFactoryABI,
-          functionName: 'pool_count',
-        })
-
-        poolCount = Number(poolCountResult?.toString())
-      } catch (error) {
-        throw new Error(`pool_count() call failed: ${error}`)
-      }
-
-      // If we have cached data and pool count hasn't changed, return cached data
-      if (cachedData && cachedData.poolCount === poolCount) {
-        // Update timestamp to extend cache validity
-        const updatedCache = { ...cachedData, timestamp: now }
-        poolsCache.set(cacheKey, updatedCache)
-        return updatedCache.data
-      }
-      if (poolCount === 0) {
-        // Cache empty result
-        const emptyCache = { data: [], timestamp: now, poolCount }
-        poolsCache.set(cacheKey, emptyCache)
-        return []
-      }
-
-      // TODO: optimize this to use a single call
-      const pools = []
-      for (let i = 0; i < poolCount; i++) {
-        // eslint-disable-next-line no-await-in-loop
-        const pool = await publicClient.readContract({
-          address: hookFactoryAddress,
-          abi: infinityStableHookFactoryABI,
-          functionName: 'pool_list',
-          args: [i],
-        })
-        pools.push(pool)
-      }
-
-      // Cache the result with pool count
-      const newCache = { data: pools, timestamp: now, poolCount }
-      poolsCache.set(cacheKey, newCache)
-      return pools
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.error('InfinityStableHookFactory Error: getPools() call failed', error)
-      return []
-    }
-  }
-}
 
 export async function getInfinityStableCandidatePools({
   currencyA,
