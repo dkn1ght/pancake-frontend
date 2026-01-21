@@ -14,6 +14,7 @@ import type { Currency } from '@pancakeswap/sdk'
 import { calculateTickBasedPriceRange, getTickAtLimitStatus, calculateTickLimits } from 'views/PoolDetail/utils'
 import { InfinityCLPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
+import { Protocol } from '@pancakeswap/farms'
 import { InfinityCLPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
@@ -118,20 +119,34 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     return calculateTickBasedPriceRange(tickLower, tickUpper, currency0, currency1, poolForCalc, isTickAtLimit)
   }, [clPool, infinityInfo.pool, position, currency0, currency1])
 
+  // Type guard to check if pool is InfinityPoolInfo
+  const isInfinityPool = (p: PoolInfo | InfinityPoolInfo | null | undefined): p is InfinityPoolInfo => {
+    return (
+      p !== null &&
+      p !== undefined &&
+      'poolId' in p &&
+      (p.protocol === Protocol.InfinityBIN || p.protocol === Protocol.InfinityCLAMM)
+    )
+  }
+
+  const infinityPool = isInfinityPool(pool) ? pool : null
+
   // Calculate APR
-  const aprData = useInfinityCLPositionApr(
-    pool && 'lpAddress' in pool ? (pool as InfinityPoolInfo) : ({} as InfinityPoolInfo),
-    position,
+  const aprData = useInfinityCLPositionApr(infinityPool || ({} as InfinityPoolInfo), position)
+  const lpApr = useMemo(() => (infinityPool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, infinityPool])
+  const farmApr = useMemo(
+    () => (infinityPool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    [aprData.cakeApr, infinityPool],
   )
-  const lpApr = useMemo(() => (pool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, pool])
-  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
   const totalApr = useMemo(() => {
-    if (!pool || aprData.denominator.isZero()) return 0
+    if (!infinityPool || aprData.denominator.isZero()) return 0
     return aprData.numerator.div(aprData.denominator).toNumber()
-  }, [aprData.numerator, aprData.denominator, pool])
+  }, [aprData.numerator, aprData.denominator, infinityPool])
   const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
-  const aprButton = pool ? <InfinityCLPoolPositionAprButton pool={pool as any} userPosition={position} /> : null
+  const aprButton = infinityPool ? (
+    <InfinityCLPoolPositionAprButton pool={infinityPool} userPosition={position} />
+  ) : null
 
   const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />
 

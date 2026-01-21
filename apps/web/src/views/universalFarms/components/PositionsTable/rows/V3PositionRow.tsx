@@ -166,7 +166,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     totalPriceUSD,
     aprButton,
     actions,
-    hookData: null,
+    hookData: undefined,
     chainId,
     earnings,
     amount0,

@@ -14,6 +14,9 @@ import { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { isInfinityProtocol } from 'utils/protocols'
 import styled from 'styled-components'
+import { Currency, ERC20Token } from '@pancakeswap/sdk'
+import { CurrencyAmount } from '@pancakeswap/swap-sdk-core'
+import { HookData } from '@pancakeswap/infinity-sdk'
 import { ExpandedRowContent } from './ExpandedRowContent'
 
 // Styled components
@@ -83,19 +86,19 @@ const ExpandButton = styled.button`
 
 // Data interface
 export interface PositionDisplayData {
-  currency0: any
-  currency1: any
+  currency0: Currency | undefined
+  currency1: Currency | undefined
   removed: boolean
   outOfRange: boolean
   pool: PoolInfo | InfinityPoolInfo | null
   totalPriceUSD: number
   aprButton: React.ReactNode
   actions: React.ReactNode
-  hookData: any
+  hookData: HookData | undefined
   chainId: number
   earnings: { display: string } | null
-  amount0: any
-  amount1: any
+  amount0: CurrencyAmount<ERC20Token | Currency> | undefined
+  amount1: CurrencyAmount<ERC20Token | Currency> | undefined
   price0Usd: number | undefined
   price1Usd: number | undefined
   priceRangeDisplay: {
@@ -350,8 +353,8 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
             <ExpandedRowContent
               position={position}
               pool={pool}
-              currency0={currency0 as any}
-              currency1={currency1 as any}
+              currency0={currency0}
+              currency1={currency1}
               totalLiquidityUSD={totalPriceUSD}
               lpApr={lpApr ?? 0}
               farmApr={farmApr ?? 0}

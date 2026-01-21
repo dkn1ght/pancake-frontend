@@ -1,7 +1,9 @@
 import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
+import { UnifiedCurrency, Currency as SDKCurrency } from '@pancakeswap/sdk'
 import { Currency } from '@pancakeswap/swap-sdk-core'
+import { Pool } from '@pancakeswap/v3-sdk'
 import {
   AddIcon,
   Box,
@@ -52,8 +54,8 @@ import { formatAmount as formatCurrencyAmount } from '@pancakeswap/utils/formatF
 type ExpandedRowContentProps = {
   position: UnifiedPositionDetail
   pool?: PoolInfo | null
-  currency0?: Currency
-  currency1?: Currency
+  currency0?: UnifiedCurrency
+  currency1?: UnifiedCurrency
   totalLiquidityUSD?: number
   lpApr?: number
   farmApr?: number
@@ -206,8 +208,8 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   const currency0 = propCurrency0 ?? hookCurrency0
   const currency1 = propCurrency1 ?? hookCurrency1
 
-  const { data: price0Usd } = useCurrencyUsdPrice(currency0 as Currency | undefined)
-  const { data: price1Usd } = useCurrencyUsdPrice(currency1 as Currency | undefined)
+  const { data: price0Usd } = useCurrencyUsdPrice(currency0)
+  const { data: price1Usd } = useCurrencyUsdPrice(currency1)
 
   const amount0Usd = useMemo(() => {
     if (!tokenAmounts?.amount0 || !price0Usd) return 0
@@ -528,7 +530,7 @@ function useExpandedData(position: UnifiedPositionDetail) {
     tokenId,
     tickLower,
     tickUpper,
-    v3Pool: v3Info.pool,
+    v3Pool: v3Info.pool ?? undefined,
     removed,
   }
 }
@@ -550,13 +552,13 @@ function usePositionFeeData({
 }: {
   position: UnifiedPositionDetail
   chainId: number
-  poolId?: string
+  poolId?: `0x${string}`
   tokenId?: bigint
-  currency0?: Currency
-  currency1?: Currency
+  currency0?: UnifiedCurrency
+  currency1?: UnifiedCurrency
   tickLower?: number
   tickUpper?: number
-  v3Pool?: any
+  v3Pool?: Pool
   removed?: boolean
   address?: string
   price0Usd?: number
@@ -575,10 +577,10 @@ function usePositionFeeData({
 
   // Infinity CL fees
   const infinityCLFees = useFeesEarnedUSD({
-    currency0: position.protocol === Protocol.InfinityCLAMM ? currency0 : undefined,
-    currency1: position.protocol === Protocol.InfinityCLAMM ? currency1 : undefined,
+    currency0: position.protocol === Protocol.InfinityCLAMM ? (currency0 as Currency | undefined) : undefined,
+    currency1: position.protocol === Protocol.InfinityCLAMM ? (currency1 as Currency | undefined) : undefined,
     tokenId: position.protocol === Protocol.InfinityCLAMM ? tokenId : undefined,
-    poolId: position.protocol === Protocol.InfinityCLAMM ? (poolId as any) : undefined,
+    poolId: position.protocol === Protocol.InfinityCLAMM ? poolId : undefined,
     tickLower: position.protocol === Protocol.InfinityCLAMM ? tickLower : undefined,
     tickUpper: position.protocol === Protocol.InfinityCLAMM ? tickUpper : undefined,
     enabled: position.protocol === Protocol.InfinityCLAMM && !removed,

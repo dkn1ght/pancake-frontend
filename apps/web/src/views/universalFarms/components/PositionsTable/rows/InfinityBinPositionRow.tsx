@@ -13,6 +13,7 @@ import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { calculateBinBasedPriceRange } from 'views/PoolDetail/utils'
 import { InfinityBinPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
+import { Protocol } from '@pancakeswap/farms'
 import { BIG_ZERO } from '@pancakeswap/utils/bigNumber'
 import { InfinityBinPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
@@ -141,20 +142,34 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     return calculateBinBasedPriceRange(position.minBinId, position.maxBinId, binStep, activeId, currency0, currency1)
   }, [binPool, position, currency0, currency1])
 
+  // Type guard to check if pool is InfinityPoolInfo
+  const isInfinityPool = (p: PoolInfo | InfinityPoolInfo | null | undefined): p is InfinityPoolInfo => {
+    return (
+      p !== null &&
+      p !== undefined &&
+      'poolId' in p &&
+      (p.protocol === Protocol.InfinityBIN || p.protocol === Protocol.InfinityCLAMM)
+    )
+  }
+
+  const infinityPool = isInfinityPool(pool) ? pool : null
+
   // Calculate APR
-  const aprData = useInfinityBinPositionApr(
-    pool && 'lpAddress' in pool ? (pool as InfinityPoolInfo) : ({} as InfinityPoolInfo),
-    position,
+  const aprData = useInfinityBinPositionApr(infinityPool || ({} as InfinityPoolInfo), position)
+  const lpApr = useMemo(() => (infinityPool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, infinityPool])
+  const farmApr = useMemo(
+    () => (infinityPool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    [aprData.cakeApr, infinityPool],
   )
-  const lpApr = useMemo(() => (pool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, pool])
-  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
   const totalApr = useMemo(() => {
-    if (!pool || aprData.denominator.isZero()) return 0
+    if (!infinityPool || aprData.denominator.isZero()) return 0
     return aprData.numerator.div(aprData.denominator).toNumber()
-  }, [aprData.numerator, aprData.denominator, pool])
+  }, [aprData.numerator, aprData.denominator, infinityPool])
   const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
-  const aprButton = pool ? <InfinityBinPoolPositionAprButton pool={pool as any} userPosition={position} /> : null
+  const aprButton = infinityPool ? (
+    <InfinityBinPoolPositionAprButton pool={infinityPool} userPosition={position} />
+  ) : null
 
   const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />
 

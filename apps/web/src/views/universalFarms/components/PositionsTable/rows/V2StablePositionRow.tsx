@@ -6,7 +6,7 @@ import { useState, useMemo } from 'react'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { V2LPDetail, StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
-import { type PoolInfo } from 'state/farmsV4/state/type'
+import { type PoolInfo, V2PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
 import { V2PoolPositionAprButton } from '../../PoolAprButton'
 import { V2PositionActions } from '../../PositionActions/V2PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
@@ -68,32 +68,43 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
 
   const isStaked = isV2 ? v2Position.isStaked : stablePosition.isStaked
 
+  // Type guard to check if pool is V2PoolInfo or StablePoolInfo
+  const isV2OrStablePool = (p: PoolInfo | null | undefined): p is V2PoolInfo | StablePoolInfo => {
+    return p !== null && p !== undefined && (p.protocol === Protocol.V2 || p.protocol === Protocol.STABLE)
+  }
+
+  const v2OrStablePool = isV2OrStablePool(pool) ? pool : null
+
   // Calculate APR
-  const aprData = useV2PositionApr(pool as PoolInfo, isV2 ? v2Position : stablePosition)
-  const lpApr = useMemo(() => (pool ? aprData.lpApr || 0 : 0), [aprData.lpApr, pool])
-  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
+  const aprData = useV2PositionApr(v2OrStablePool || ({} as PoolInfo), isV2 ? v2Position : stablePosition)
+  const lpApr = useMemo(() => (v2OrStablePool ? aprData.lpApr || 0 : 0), [aprData.lpApr, v2OrStablePool])
+  const farmApr = useMemo(
+    () => (v2OrStablePool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    [aprData.cakeApr, v2OrStablePool],
+  )
   const totalApr = useMemo(() => {
-    if (!pool || aprData.denominator.isZero()) return 0
+    if (!v2OrStablePool || aprData.denominator.isZero()) return 0
     return aprData.numerator.div(aprData.denominator).toNumber()
-  }, [aprData.numerator, aprData.denominator, pool])
+  }, [aprData.numerator, aprData.denominator, v2OrStablePool])
   const hasFarm = useMemo(() => Boolean(isStaked) || farmApr > 0, [isStaked, farmApr])
 
-  const aprButton = pool ? (
-    <V2PoolPositionAprButton pool={pool as PoolInfo} userPosition={isV2 ? v2Position : stablePosition} />
+  const aprButton = v2OrStablePool ? (
+    <V2PoolPositionAprButton pool={v2OrStablePool} userPosition={isV2 ? v2Position : stablePosition} />
   ) : null
 
   const actions =
-    pool && 'lpAddress' in pool ? (
+    v2OrStablePool && 'lpAddress' in v2OrStablePool ? (
       <V2PositionActions
         data={isV2 ? v2Position : stablePosition}
         chainId={chainId}
         lpAddress={
-          pool.lpAddress || (isV2 ? v2Position.pair.liquidityToken.address : stablePosition.pair.liquidityToken.address)
+          v2OrStablePool.lpAddress ||
+          (isV2 ? v2Position.pair.liquidityToken.address : stablePosition.pair.liquidityToken.address)
         }
-        pid={pool.pid}
+        pid={v2OrStablePool.pid}
         isStaked={isStaked}
-        tvlUsd={pool.tvlUsd}
-        poolInfo={pool as any}
+        tvlUsd={v2OrStablePool.tvlUsd}
+        poolInfo={v2OrStablePool}
         isFarmLive
       />
     ) : null
@@ -107,7 +118,7 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     totalPriceUSD,
     aprButton,
     actions,
-    hookData: null,
+    hookData: undefined,
     chainId,
     earnings: null, // V2/Stable earnings handled differently
     amount0,
