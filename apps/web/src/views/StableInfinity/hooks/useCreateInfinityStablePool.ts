@@ -14,7 +14,6 @@ import {
   InfinityStablePoolFactory,
   type CreateInfinityStablePoolOptions,
   type PoolPreset,
-  TokenType,
 } from '@pancakeswap/infinity-stable-sdk'
 
 interface CreateInfinityStablePoolParams extends Omit<CreateInfinityStablePoolOptions, 'tokenA' | 'tokenB'> {
