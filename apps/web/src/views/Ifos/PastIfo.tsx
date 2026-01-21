@@ -5,6 +5,7 @@ import { useInActiveIfoConfigs } from 'hooks/useIfoConfig'
 
 import HistoryIfos from 'views/Cakepad/HistoryIfos'
 import { styled } from 'styled-components'
+import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
 import { getBannerUrl } from './helpers'
 
 const StyledCard = styled(Card)`
@@ -28,11 +29,17 @@ const Header = styled(CardHeader)<{ ifoId: string }>`
 `
 
 const PastIfoCard = ({ ifo }: { ifo: Ifo }) => (
-  <Box id={ifo.id} position="relative" mb="10px">
-    <StyledCard>
-      <Header ifoId={ifo.id} />
-    </StyledCard>
-  </Box>
+  <NextLinkFromReactRouter
+    to="https://legacy-zkevm.pancakeswap.finance/ifo/history"
+    target="_blank"
+    rel="noreferrer noopener"
+  >
+    <Box id={ifo.id} position="relative" mb="10px">
+      <StyledCard>
+        <Header ifoId={ifo.id} />
+      </StyledCard>
+    </Box>
+  </NextLinkFromReactRouter>
 )
 
 const PastIfo = ({ isV2 }: { isV2?: boolean }) => {
