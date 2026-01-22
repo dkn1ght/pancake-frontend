@@ -6,6 +6,8 @@ import { isInfinityStableSupported } from './utils'
 
 // Module-level cache for pools data
 const poolsCache = new Map<string, { data: any[]; timestamp: number; poolCount: number }>()
+// Promise cache to prevent concurrent calls for the same cache key
+const pendingRequests = new Map<string, Promise<Address[]>>()
 
 /**
  * Hook Factory for Stable Swap
@@ -68,9 +70,44 @@ export class InfinityStableHookFactory {
       return cachedData.data
     }
 
+    // Check if there's already a pending request for this cache key
+    const pendingRequest = pendingRequests.get(cacheKey)
+    if (pendingRequest) {
+      // eslint-disable-next-line no-console
+      console.log('InfinityStableHookFactory: waiting for pending request')
+      return pendingRequest
+    }
+
+    // Create a new request promise
+    const requestPromise = InfinityStableHookFactory._fetchPoolsFromContract(
+      publicClient,
+      hookFactoryAddress,
+      cacheKey,
+      cachedData,
+      now,
+    )
+
+    // Store the pending request
+    pendingRequests.set(cacheKey, requestPromise)
+
+    try {
+      const result = await requestPromise
+      return result
+    } finally {
+      // Remove the pending request when done
+      pendingRequests.delete(cacheKey)
+    }
+  }
+
+  static async _fetchPoolsFromContract(
+    publicClient: PublicClient,
+    hookFactoryAddress: Address,
+    cacheKey: string,
+    cachedData: { data: any[]; timestamp: number; poolCount: number } | undefined,
+    now: number,
+  ): Promise<Address[]> {
     // eslint-disable-next-line no-console
     console.log('InfinityStableHookFactory: cache miss, calling getPools from contract')
-    // First, get the current pool count
 
     try {
       let poolCount = 0

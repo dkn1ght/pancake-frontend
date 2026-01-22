@@ -156,6 +156,9 @@ export const fetchAccountInfinityCLPositions = async (
   }
 }
 
+// Get hook addresses from HookFactory contract
+const hookFactory = InfinityStableHookFactory.getInstance()
+
 export const getAccountInfinityStablePositions = async (
   chainId: number,
   account: Address,
@@ -167,9 +170,6 @@ export const getAccountInfinityStablePositions = async (
   }
 
   try {
-    // Get hook addresses from HookFactory contract
-    const hookFactory = InfinityStableHookFactory.getInstance()
-
     const hookAddresses = await hookFactory.getPools(client, chainId)
 
     if (!hookAddresses || hookAddresses.length === 0) {

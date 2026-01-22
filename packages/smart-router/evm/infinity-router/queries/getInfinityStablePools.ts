@@ -37,6 +37,9 @@ export async function getInfinityStableCandidatePools({
   return getInfinityStablePools(pairsWithNative, clientProvider)
 }
 
+// Get hook addresses from HookFactory contract
+const hookFactory = InfinityStableHookFactory.getInstance()
+
 const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, PoolMeta>({
   abi: infinityStableHookABI,
   getPossiblePoolMetas: async ([currencyA, currencyB], client) => {
@@ -47,9 +50,6 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
     if (!client) {
       throw new Error(`No client provided for getInfinitySSPools on chain ${chainId}`)
     }
-
-    // Get hook addresses from HookFactory contract
-    const hookFactory = InfinityStableHookFactory.getInstance()
 
     const ssHookAddresses: Address[] = await hookFactory.getPools(client, chainId)
 
