@@ -313,8 +313,8 @@ export const fetchStableInfinityPoolInfo = async (
     let token1Price: Price<Currency, Currency> | undefined
 
     try {
-      token0Price = getTokenPrice(pool as any, token0, token1)
-      token1Price = getTokenPrice(pool as any, token1, token0)
+      token0Price = getTokenPrice(pool, token0, token1)
+      token1Price = getTokenPrice(pool, token1, token0)
     } catch (priceError) {
       console.warn('Error calculating token prices:', priceError)
       // Prices remain undefined if calculation fails
