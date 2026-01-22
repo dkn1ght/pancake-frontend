@@ -23,7 +23,8 @@ import { publicClient } from 'utils/viem'
 import { Address, erc20Abi, zeroAddress } from 'viem'
 import { StablePoolInfo, V2PoolInfo } from '../type'
 import { StableLPDetail, V2LPDetail } from './type'
-import { getAccountInfinityStablePositions } from './fetcher/infinity/getAccountInfinityCLPositions'
+
+const STABLE_POOL_FEE_DENOMINATOR = BigInt(1e8)
 
 /**
  * Given two tokens return the liquidity token that represents its liquidity shares
@@ -448,7 +449,7 @@ export const getInfinityStablePairDetails = async (
 
   const farmsMap = await fetchAllUniversalFarmsMap()
 
-  // Get token addresses for each hook
+  // Get token addresses and fees for each hook
   const tokenAddressCalls = positions.flatMap((pos) => [
     {
       abi: infinityStableHookABI,
@@ -464,17 +465,38 @@ export const getInfinityStablePairDetails = async (
     },
   ])
 
+  const feeCalls = positions.map((pos) => ({
+    abi: infinityStableHookABI,
+    address: pos.hookAddress,
+    functionName: 'fee',
+    args: [],
+  }))
+
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tokenAddressesMulticallResult = await client.multicall({
-    contracts: tokenAddressCalls as any,
-    allowFailure: true,
-  })
+  const [tokenAddressesMulticallResult, feeMulticallResult] = await Promise.all([
+    client.multicall({
+      contracts: tokenAddressCalls as any,
+      allowFailure: true,
+    }),
+    client.multicall({
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      contracts: feeCalls as any,
+      allowFailure: true,
+    }),
+  ])
 
   const tokenAddressesResults: Address[] = tokenAddressesMulticallResult.map((item) => {
     if (item.status === 'success' && item.result) {
       return item.result as Address
     }
     return zeroAddress
+  })
+
+  const fees: bigint[] = feeMulticallResult.map((item) => {
+    if (item.status === 'success' && item.result) {
+      return item.result as bigint
+    }
+    return 0n
   })
 
   // Get token info (decimals, symbol, name) for all unique token addresses
@@ -538,6 +560,7 @@ export const getInfinityStablePairDetails = async (
     const pos = positions[i]
     const token0Address = tokenAddressesResults[i * 2]
     const token1Address = tokenAddressesResults[i * 2 + 1]
+    const fee = fees[i] ?? 0n
 
     const token0 = createToken(token0Address)
     const token1 = createToken(token1Address)
@@ -558,7 +581,7 @@ export const getInfinityStablePairDetails = async (
       infoStableSwapAddress: pos.hookAddress,
       liquidityToken: new ERC20Token(chainId, pos.hookAddress, 18, 'Stable-LP', 'Pancake StableSwap LPs'),
       price: new Price(sortedToken0, sortedToken1, '0', '1'),
-      fee: new Percent(0),
+      fee: new Percent(fee, STABLE_POOL_FEE_DENOMINATOR),
       adminFee: new Percent(0),
       involvesToken: (token) => token.equals(sortedToken0) || token.equals(sortedToken1),
       stableLpFee: 0,

@@ -240,9 +240,6 @@ export const PositionPage = () => {
     },
   )
 
-  console.log('infinityStableLoading', infinityStableLoading)
-  console.log('infinityStablePositions', infinityStablePositions)
-
   const allPositionList = useMemo(() => {
     const unifiedList = [
       ...infinityStablePositions,

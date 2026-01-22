@@ -3,6 +3,7 @@ import { memo, useMemo } from 'react'
 import { usePoolInfo, usePoolTimeFrame } from 'state/farmsV4/hooks'
 import { StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { StablePoolInfo } from 'state/farmsV4/state/type'
+import { Protocol } from '@pancakeswap/farms'
 import { V2PositionActions } from '../PositionActions/V2PositionActions'
 import { PositionItem } from './PositionItem'
 
@@ -16,6 +17,7 @@ export const StablePositionItem = memo(
         stableSwapAddress,
         lpAddress,
         stableTotalFee,
+        fee,
       },
       nativeDeposited0,
       nativeDeposited1,
@@ -64,7 +66,7 @@ export const StablePositionItem = memo(
             removed={false}
             outOfRange={false}
             protocol={data.protocol}
-            fee={Number(stableTotalFee) * 10000}
+            fee={data.protocol === Protocol.InfinitySTABLE ? fee?.toSignificant() : Number(stableTotalFee) * 10000}
             isStaked={false}
             amount0={nativeDeposited0}
             amount1={nativeDeposited1}
