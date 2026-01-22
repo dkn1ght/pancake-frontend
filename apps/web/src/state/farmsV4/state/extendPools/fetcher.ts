@@ -8,8 +8,9 @@ import {
   decodeCLPoolParameters,
 } from '@pancakeswap/infinity-sdk'
 import { infinityStableHookABI } from '@pancakeswap/infinity-stable-sdk'
-import { Native } from '@pancakeswap/sdk'
-import { Token } from '@pancakeswap/swap-sdk-core'
+import { CurrencyAmount, Native, Percent } from '@pancakeswap/sdk'
+import { Currency, Price, Token } from '@pancakeswap/swap-sdk-core'
+import { PoolType, getTokenPrice } from '@pancakeswap/smart-router'
 import set from 'lodash/set'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { getPoolManagerAddress } from 'utils/addressHelpers'
@@ -236,27 +237,45 @@ export const fetchStableInfinityPoolInfo = async (
   }
 
   try {
-    // Fetch token addresses and fee using multicall
-    const [token0Address, token1Address, fee] = await client.multicall({
+    // Fetch token addresses, fee, amplifier, and balances using multicall
+    const [token0Address, token1Address, fee, amplifier, balance0, balance1] = await client.multicall({
       allowFailure: false,
       contracts: [
         {
           address: hookAddress as Address,
           abi: infinityStableHookABI,
-          functionName: 'coins',
-          args: [0],
+          functionName: 'coins' as const,
+          args: [0n] as const,
         },
         {
           address: hookAddress as Address,
           abi: infinityStableHookABI,
-          functionName: 'coins',
-          args: [1],
+          functionName: 'coins' as const,
+          args: [1n] as const,
         },
         {
           address: hookAddress as Address,
           abi: infinityStableHookABI,
-          functionName: 'fee',
-          args: [],
+          functionName: 'fee' as const,
+          args: [] as const,
+        },
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'A' as const,
+          args: [] as const,
+        },
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'balances' as const,
+          args: [0n] as const,
+        },
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'balances' as const,
+          args: [1n] as const,
         },
       ],
     })
@@ -270,6 +289,36 @@ export const fetchStableInfinityPoolInfo = async (
       ? Native.onChain(chainId)
       : new Token(chainId, token0Address as Address, 18, '')
     const token1 = new Token(chainId, token1Address as Address, 18, '')
+
+    // Convert fee to Percent (denominator is 1e6)
+    const feePercent = new Percent(fee as bigint, BigInt(1e6))
+
+    // Convert balances to CurrencyAmount
+    const balances = [
+      CurrencyAmount.fromRawAmount(token0, balance0 as bigint),
+      CurrencyAmount.fromRawAmount(token1, balance1 as bigint),
+    ]
+
+    // Construct pool object for price calculation
+    const pool = {
+      type: PoolType.STABLE,
+      address: hookAddress as Address,
+      amplifier: amplifier as bigint,
+      balances,
+      fee: feePercent,
+    }
+
+    // Calculate token prices
+    let token0Price: Price<Currency, Currency> | undefined
+    let token1Price: Price<Currency, Currency> | undefined
+
+    try {
+      token0Price = getTokenPrice(pool as any, token0, token1)
+      token1Price = getTokenPrice(pool as any, token1, token0)
+    } catch (priceError) {
+      console.warn('Error calculating token prices:', priceError)
+      // Prices remain undefined if calculation fails
+    }
 
     return {
       chainId,
@@ -293,8 +342,8 @@ export const fetchStableInfinityPoolInfo = async (
       fee24hUsd: undefined,
       lpFee24hUsd: undefined,
       lpApr: undefined,
-      token0Price: undefined,
-      token1Price: undefined,
+      token0Price: token0Price?.toFixed(6),
+      token1Price: token1Price?.toFixed(6),
       totalFeeUSD: undefined,
       isActiveFarm: undefined,
       isDynamicFee: undefined,

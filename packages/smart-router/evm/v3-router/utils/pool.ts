@@ -41,6 +41,10 @@ export function isInfinityStablePool(pool: Pool): pool is InfinityStablePool {
   return pool.type === PoolType.InfinityStable
 }
 
+export function isInfinityStableHook(pool: Pool): pool is StablePool {
+  return pool.type === PoolType.InfinityStable
+}
+
 export function involvesCurrency(pool: Pool, currency: Currency) {
   const token = currency.wrapped
   if (isV2Pool(pool)) {
@@ -189,7 +193,7 @@ export function getTokenPrice(pool: Pool, base: Currency, quote: Currency): Pric
   }
 
   // FIXME now assume price of stable pair is 1
-  if (isStablePool(pool)) {
+  if (isStablePool(pool) || isInfinityStableHook(pool)) {
     const { amplifier, balances, fee } = pool
     const baseIn = tryParseAmount('1', base)
     if (!baseIn) {

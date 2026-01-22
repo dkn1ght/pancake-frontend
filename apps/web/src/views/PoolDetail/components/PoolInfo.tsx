@@ -83,6 +83,8 @@ export const PoolInfo = () => {
 
   const protocol = poolInfo?.protocol
 
+  console.log('getTokenPrice poolInfo', poolInfo)
+
   const chainId = useChainIdByQuery()
   const isSolanaChain = isSolana(chainId)
 
