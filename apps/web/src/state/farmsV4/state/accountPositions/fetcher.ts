@@ -589,6 +589,8 @@ export const getInfinityStablePairDetails = async (
       stableLpFeeRateOfTotalFee: 0,
     }
 
+    console.log('getInfinityStablePairDetails pair.fee', pair.fee.toSignificant())
+
     stablePairs.push(pair)
   }
 
