@@ -7,14 +7,22 @@ import {
   decodeBinPoolParameters,
   decodeCLPoolParameters,
 } from '@pancakeswap/infinity-sdk'
+import { infinityStableHookABI } from '@pancakeswap/infinity-stable-sdk'
 import { Native } from '@pancakeswap/sdk'
 import { Token } from '@pancakeswap/swap-sdk-core'
 import set from 'lodash/set'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { getPoolManagerAddress } from 'utils/addressHelpers'
 import { publicClient } from 'utils/viem'
-import { Hex, isAddressEqual, zeroAddress } from 'viem'
-import { InfinityBinPoolInfo, InfinityCLPoolInfo, PoolInfo, StablePoolInfo, V2PoolInfo } from '../type'
+import { Address, Hex, isAddressEqual, zeroAddress } from 'viem'
+import {
+  InfinityBinPoolInfo,
+  InfinityCLPoolInfo,
+  InfinityStablePoolInfo,
+  PoolInfo,
+  StablePoolInfo,
+  V2PoolInfo,
+} from '../type'
 import { parseFarmPools } from '../utils'
 import { ExtendPoolsQuery } from './atom'
 
@@ -215,4 +223,85 @@ export const queryInfinityPoolInfoOnChain = async (
   }
 
   return null
+}
+
+export const fetchStableInfinityPoolInfo = async (
+  hookAddress: string,
+  chainId: number,
+): Promise<InfinityStablePoolInfo | null> => {
+  const client = publicClient({ chainId })
+
+  if (!client) {
+    return null
+  }
+
+  try {
+    // Fetch token addresses and fee using multicall
+    const [token0Address, token1Address, fee] = await client.multicall({
+      allowFailure: false,
+      contracts: [
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'coins',
+          args: [0],
+        },
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'coins',
+          args: [1],
+        },
+        {
+          address: hookAddress as Address,
+          abi: infinityStableHookABI,
+          functionName: 'fee',
+          args: [],
+        },
+      ],
+    })
+
+    // Check farming status
+    const farmConfig = await fetchAllUniversalFarms()
+    const isFarming = farmConfig.some((farm) => farm.lpAddress?.toLowerCase() === hookAddress.toLowerCase())
+
+    // Create token instances (handle native currency if needed)
+    const token0 = isAddressEqual(token0Address as Address, zeroAddress)
+      ? Native.onChain(chainId)
+      : new Token(chainId, token0Address as Address, 18, '')
+    const token1 = new Token(chainId, token1Address as Address, 18, '')
+
+    return {
+      chainId,
+      lpAddress: hookAddress as Hex,
+      poolId: hookAddress as Hex,
+      protocol: Protocol.InfinitySTABLE,
+      token0,
+      token1,
+      feeTier: Number(fee),
+      feeTierBase: 1e6,
+      isFarming,
+      // BasePoolInfo defaults
+      liquidity: undefined,
+      tvlToken0: undefined,
+      tvlToken1: undefined,
+      tvlUsd: undefined,
+      tvlUsd24h: undefined,
+      vol24hUsd: undefined,
+      vol48hUsd: undefined,
+      vol7dUsd: undefined,
+      fee24hUsd: undefined,
+      lpFee24hUsd: undefined,
+      lpApr: undefined,
+      token0Price: undefined,
+      token1Price: undefined,
+      totalFeeUSD: undefined,
+      isActiveFarm: undefined,
+      isDynamicFee: undefined,
+      farm: undefined,
+    } satisfies InfinityStablePoolInfo
+  } catch (error) {
+    console.warn('Error fetching stable infinity pool info:', error)
+    return null
+  }
 }

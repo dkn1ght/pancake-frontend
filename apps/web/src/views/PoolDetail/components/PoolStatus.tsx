@@ -86,7 +86,9 @@ export const PoolStatus: React.FC<PoolStatusProps> = ({ poolInfo, ...props }) =>
     }
 
     if (protocol === 'infinityStable') {
-      link = `/infinityStable/add/${poolInfo.poolId}`
+      const infinityPoolInfo = poolInfo as InfinityPoolInfo
+      const hookAddress = infinityPoolInfo.hookAddress || infinityPoolInfo.poolId
+      link = `/infinityStable/add/${hookAddress}`
     }
 
     if (isInfinityProtocol(protocol)) {

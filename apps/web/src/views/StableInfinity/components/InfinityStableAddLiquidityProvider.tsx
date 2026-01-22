@@ -1,4 +1,3 @@
-import { PoolKey } from '@pancakeswap/infinity-sdk'
 import { useState, useCallback, useMemo } from 'react'
 import { parseUnits } from 'viem'
 import { useCurrency } from 'hooks/Tokens'
@@ -21,15 +20,23 @@ import ConfirmAddLiquidityModal from 'views/AddLiquidity/components/ConfirmAddLi
 import { useAddLiquidityInfinityStablePool } from '../hooks/useAddLiquidityStableInfinityPool'
 import { useCalcTokenAmount, useTotalSupply } from '../hooks/useCalcTokenAmount'
 
-export default function InfinityStableAddLiquidityProvider({ poolKey }: { poolKey: PoolKey }) {
+export default function InfinityStableAddLiquidityProvider({
+  hookAddress,
+  currency0,
+  currency1,
+}: {
+  hookAddress: `0x${string}`
+  currency0: `0x${string}`
+  currency1: `0x${string}`
+}) {
   const { address: account } = useAccount()
   const {
     t,
     currentLanguage: { locale },
   } = useTranslation()
 
-  const currencyA = useCurrency(poolKey.currency0)
-  const currencyB = useCurrency(poolKey.currency1)
+  const currencyA = useCurrency(currency0)
+  const currencyB = useCurrency(currency1)
 
   const [amountA, setAmountA] = useState('')
   const [amountB, setAmountB] = useState('')
@@ -45,8 +52,8 @@ export default function InfinityStableAddLiquidityProvider({ poolKey }: { poolKe
     txHash: undefined,
   })
 
-  // Use the pool hooks address as the pool address
-  const poolAddress = poolKey.hooks?.toString() || ''
+  // Use the hook address as the pool address
+  const poolAddress = hookAddress
   const { addLiquidityInfinityStablePool, isReady } = useAddLiquidityInfinityStablePool({ poolAddress })
 
   // Transaction adder

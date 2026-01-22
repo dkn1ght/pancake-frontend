@@ -21,7 +21,7 @@ import { formatCurrencyAmount } from 'utils/formatCurrencyAmount'
 import { formatAmount } from 'utils/formatInfoNumbers'
 import { useAccount } from 'wagmi'
 import { DISABLED_ADD_LIQUIDITY_CHAINS } from 'config/constants/liquidity'
-import { usePoolKeyByPoolId } from 'hooks/infinity/usePoolKeyByPoolId'
+import { useCurrenciesByHookAddress } from 'hooks/infinity/useCurrenciesByHookAddress'
 import { useCurrency } from 'hooks/Tokens'
 import { usePoolBalances, useTotalSupply, useUserLPBalance } from 'views/StableInfinity/hooks/useCalcTokenAmount'
 import { usePoolInfo } from 'state/farmsV4/hooks'
@@ -45,22 +45,22 @@ function InfinityStableLiquidity() {
 
   const { address: account } = useAccount()
 
-  const { poolId } = router.query
+  const hookAddress = router.query.hookAddress as `0x${string}` | undefined
 
   const { chainId } = useActiveChainId()
 
-  // Get pool configuration from poolId
-  const { data: poolKey } = usePoolKeyByPoolId(poolId as `0x${string}`, chainId)
+  // Get currencies from hook address
+  const { data: currencies } = useCurrenciesByHookAddress(hookAddress, chainId)
 
   // Get pool info for APR and metadata
-  const poolInfo = usePoolInfo({ poolAddress: poolId as `0x${string}`, chainId })
+  const poolInfo = usePoolInfo({ poolAddress: hookAddress as `0x${string}`, chainId })
 
   // Get currencies
-  const currency0 = useCurrency(poolKey?.currency0)
-  const currency1 = useCurrency(poolKey?.currency1)
+  const currency0 = useCurrency(currencies?.currency0)
+  const currency1 = useCurrency(currencies?.currency1)
 
   // Pool address is the hook address for Infinity Stable
-  const poolAddress = poolKey?.hooks?.toString() ?? ''
+  const poolAddress = hookAddress ?? ''
 
   // Get pool balances (reserves)
   const [balance0, balance1] = usePoolBalances({ poolAddress })
@@ -122,7 +122,7 @@ function InfinityStableLiquidity() {
 
   const { isMobile } = useMatchBreakpoints()
 
-  if (!poolKey || !currency0 || !currency1) return null
+  if (!currencies || !currency0 || !currency1) return null
 
   const totalApr = aprData
     ? aprData.lpApr + parseFloat(aprData.cakeApr.value) + aprData.merklApr + aprData.incentraApr
@@ -138,12 +138,12 @@ function InfinityStableLiquidity() {
           buttons={
             !isMobile && (
               <>
-                <NextLinkFromReactRouter to={`/infinityStable/add/${poolId}`}>
+                <NextLinkFromReactRouter to={`/infinityStable/add/${hookAddress}`}>
                   <Button width="100%" disabled={!!DISABLED_ADD_LIQUIDITY_CHAINS[chainId]}>
                     {t('Add')}
                   </Button>
                 </NextLinkFromReactRouter>
-                <NextLinkFromReactRouter to={`/infinityStable/remove/${poolId}`}>
+                <NextLinkFromReactRouter to={`/infinityStable/remove/${hookAddress}`}>
                   <Button ml="16px" variant="secondary" width="100%">
                     {t('Remove')}
                   </Button>
@@ -155,12 +155,12 @@ function InfinityStableLiquidity() {
         <CardBody>
           {isMobile && (
             <>
-              <NextLinkFromReactRouter to={`/infinityStable/add/${poolId}`}>
+              <NextLinkFromReactRouter to={`/infinityStable/add/${hookAddress}`}>
                 <Button mb="8px" width="100%" disabled={!!DISABLED_ADD_LIQUIDITY_CHAINS[chainId]}>
                   {t('Add')}
                 </Button>
               </NextLinkFromReactRouter>
-              <NextLinkFromReactRouter to={`/infinityStable/remove/${poolId}`}>
+              <NextLinkFromReactRouter to={`/infinityStable/remove/${hookAddress}`}>
                 <Button mb="8px" variant="secondary" width="100%">
                   {t('Remove')}
                 </Button>

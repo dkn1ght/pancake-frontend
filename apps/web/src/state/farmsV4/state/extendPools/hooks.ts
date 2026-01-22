@@ -14,7 +14,12 @@ import { useSolanaPoolInfo } from 'views/PoolDetail/hooks/useSolanaPoolInfo'
 import { useLatestTxReceipt } from '../accountPositions/hooks/useLatestTxReceipt'
 import type { PoolInfo } from '../type'
 import { DEFAULT_QUERIES, ExtendPoolsQuery, FetchPoolsProps, useExtendPoolsAtom } from './atom'
-import { fetchExplorerPoolInfo, fetchExplorerPoolsList, queryInfinityPoolInfoOnChain } from './fetcher'
+import {
+  fetchExplorerPoolInfo,
+  fetchExplorerPoolsList,
+  fetchStableInfinityPoolInfo,
+  queryInfinityPoolInfoOnChain,
+} from './fetcher'
 
 const RESET_QUERY_KEYS = ['protocols', 'orderBy', 'chains', 'pools', 'tokens'] as Array<keyof ExtendPoolsQuery>
 
@@ -163,8 +168,14 @@ export const usePoolInfo = <TPoolType extends PoolInfo>({
       try {
         result = await fetchExplorerPoolInfo(poolAddress ?? '', chainId)
       } catch (error) {
-        console.warn('error fetch from api', error)
-        result = await queryInfinityPoolInfoOnChain(poolAddress ?? '', chainId)
+        try {
+          result = await queryInfinityPoolInfoOnChain(poolAddress ?? '', chainId)
+        } catch (error) {
+          console.warn('error queryInfinityPoolInfoOnChain', error)
+        }
+        if (!result) {
+          result = await fetchStableInfinityPoolInfo(poolAddress ?? '', chainId)
+        }
       }
       if (!result) {
         throw new Error('no pool found')
@@ -176,6 +187,9 @@ export const usePoolInfo = <TPoolType extends PoolInfo>({
     retry: 10,
     ...QUERY_SETTINGS_IMMUTABLE,
   })
+
+  console.log('usePoolInfo evmPoolInfo', evmPoolInfo)
+
   const token0 = useCurrencyByChainId(evmPoolInfo?.token0?.address, chainId) ?? undefined
   const token1 = useCurrencyByChainId(evmPoolInfo?.token1?.address, chainId) ?? undefined
 
