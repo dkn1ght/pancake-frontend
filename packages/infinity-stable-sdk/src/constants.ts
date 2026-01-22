@@ -5,7 +5,7 @@ import { ChainId } from '@pancakeswap/chains'
  * InfinityStable Pool Factory contract addresses by chain
  */
 export const CL_STABLE_SWAP_POOL_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.BSC_TESTNET, Address> = {
-  [ChainId.BSC]: '0xA5297FC8479F12A956AeD3A2af0703b845d99A70',
+  [ChainId.BSC]: '0x3669dDD1a9ee009dB9Eb2174C5C760FFfc66cfeF',
   [ChainId.BSC_TESTNET]: '0x41187151170541bE6Ec0F3C235781ED9d7EF9923',
 }
 
@@ -13,7 +13,7 @@ export const CL_STABLE_SWAP_POOL_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.B
  * InfinityStable Hook Factory contract addresses by chain
  */
 export const HOOK_INFINITY_STABLE_HOOK_FACTORY_ADDRESS: Record<ChainId.BSC | ChainId.BSC_TESTNET, Address> = {
-  [ChainId.BSC]: '0x515Fa220d115f69EDEb5f7544705C3f4437A7a84',
+  [ChainId.BSC]: '0x44de03599d1088b205D959b09A842448A0a63173',
   [ChainId.BSC_TESTNET]: '0x9188584835110FB6e0eB3BAE10ef1459Acf99edB', // TODO: Update with actual testnet address
 }
 

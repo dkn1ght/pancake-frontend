@@ -70,7 +70,9 @@ export const AddLiquiditySelector = () => {
   )
 
   const types = useMemo(() => {
-    return isMobile ? COMPACT_LIQUIDITY_TYPES : LIQUIDITY_TYPES
+    return isMobile
+      ? COMPACT_LIQUIDITY_TYPES.filter((type) => type !== 'infinityStable')
+      : LIQUIDITY_TYPES.filter((type) => type !== 'infinityStable')
   }, [isMobile])
 
   /// Functions
