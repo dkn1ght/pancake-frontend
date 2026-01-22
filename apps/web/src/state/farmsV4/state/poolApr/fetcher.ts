@@ -52,10 +52,20 @@ export const getLpApr = async (
   const { protocol } = pool
   const chainName = chainIdToExplorerInfoChainName[pool.chainId]
 
+  // InfinityStable doesn't have an APR endpoint yet, return 0
+  if (protocol === Protocol.InfinitySTABLE) {
+    return 0
+  }
+
   const resp = await explorerApiClient.GET(
     isInfinityProtocol(protocol)
-      ? `/cached/pools/apr/${protocol as InfinityProtocol}/{chainName}/{id}`
-      : `/cached/pools/apr/${protocol as NonInfinityProtocol}/{chainName}/{address}`,
+      ? (`/cached/pools/apr/${protocol as InfinityProtocol}/{chainName}/{id}` as
+          | '/cached/pools/apr/infinityBin/{chainName}/{id}'
+          | '/cached/pools/apr/infinityCl/{chainName}/{id}')
+      : (`/cached/pools/apr/${protocol as NonInfinityProtocol}/{chainName}/{address}` as
+          | '/cached/pools/apr/v2/{chainName}/{address}'
+          | '/cached/pools/apr/v3/{chainName}/{address}'
+          | '/cached/pools/apr/stable/{chainName}/{address}'),
     {
       signal,
       params: {
@@ -71,10 +81,11 @@ export const getLpApr = async (
     return 0
   }
 
+  const data = resp.data as { apr24h?: string; apr7d?: string } | undefined
   if (apr24h) {
-    return 'apr24h' in resp.data && resp.data.apr24h ? parseFloat(resp.data.apr24h) : 0
+    return data?.apr24h ? parseFloat(data.apr24h) : 0
   }
-  return resp.data.apr7d ? parseFloat(resp.data.apr7d) : 0
+  return data?.apr7d ? parseFloat(data.apr7d) : 0
 }
 
 const masterChefV3CacheMap = new Map<

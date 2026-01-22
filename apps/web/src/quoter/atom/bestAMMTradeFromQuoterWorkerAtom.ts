@@ -65,7 +65,7 @@ export const bestAMMTradeFromQuoterWorkerAtom = atomFamily((option: QuoteQuery) 
           maxHops: 3,
           maxSplits,
           poolTypes: getAllowedPoolTypes(option),
-          candidatePools: filtered.map(SmartRouter.Transformer.serializePool),
+          candidatePools: filtered.map(SmartRouter.Transformer.serializePool) as any,
           onChainQuoterGasLimit: quoterConfig?.gasLimit?.toString(),
           quoteCurrencyUsdPrice,
           nativeCurrencyUsdPrice,

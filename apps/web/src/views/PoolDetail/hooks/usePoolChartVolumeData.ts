@@ -19,7 +19,7 @@ const fetchChartVolumeData = async (
         path: {
           address,
           chainName,
-          protocol,
+          protocol: protocol as 'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl',
         },
         query: {
           period,

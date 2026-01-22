@@ -127,6 +127,7 @@ export const AddLiquiditySelector = () => {
       v3: `/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
       v2: `/v2/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
       stableSwap: `/stable/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
+      infinityStable: `/liquidity/create/${queryChainName}/infinityStable/${tokenParams}?${queryParams.toString()}`,
     } satisfies Record<Exclude<LiquidityType, 'IS'>, string>
   }, [baseCurrency, quoteCurrency, poolTypeQuery, chainId, queryChainName])
 

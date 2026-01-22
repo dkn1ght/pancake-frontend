@@ -10,7 +10,7 @@ import {
 import { infinityStableHookABI } from '@pancakeswap/infinity-stable-sdk'
 import { CurrencyAmount, Native, Percent } from '@pancakeswap/sdk'
 import { Currency, Price, Token } from '@pancakeswap/swap-sdk-core'
-import { PoolType, getTokenPrice } from '@pancakeswap/smart-router'
+import { PoolType, getTokenPrice, type StablePool } from '@pancakeswap/smart-router'
 import set from 'lodash/set'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { getPoolManagerAddress } from 'utils/addressHelpers'
@@ -34,7 +34,9 @@ export const fetchExplorerPoolsList = async (query: Required<ExtendPoolsQuery>, 
     params: {
       query: {
         chains: query.chains.map((chain) => chainIdToExplorerInfoChainName[chain]),
-        protocols: query.protocols,
+        protocols: query.protocols.filter((p) => p !== Protocol.InfinitySTABLE) as Array<
+          'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl'
+        >,
         orderBy: query.orderBy,
         pools: query.pools,
         tokens: query.tokens,
@@ -301,12 +303,12 @@ export const fetchStableInfinityPoolInfo = async (
 
     // Construct pool object for price calculation
     const pool = {
-      type: PoolType.STABLE,
+      type: PoolType.STABLE as PoolType.STABLE,
       address: hookAddress as Address,
       amplifier: amplifier as bigint,
       balances,
       fee: feePercent,
-    }
+    } as StablePool
 
     // Calculate token prices
     let token0Price: Price<Currency, Currency> | undefined
@@ -342,8 +344,8 @@ export const fetchStableInfinityPoolInfo = async (
       fee24hUsd: undefined,
       lpFee24hUsd: undefined,
       lpApr: undefined,
-      token0Price: token0Price?.toFixed(6),
-      token1Price: token1Price?.toFixed(6),
+      token0Price: token0Price?.toFixed(6) as `${number}` | undefined,
+      token1Price: token1Price?.toFixed(6) as `${number}` | undefined,
       totalFeeUSD: undefined,
       isActiveFarm: undefined,
       isDynamicFee: undefined,

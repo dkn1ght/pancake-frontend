@@ -88,7 +88,6 @@ export default function InfinityStableRemoveLiquidityProvider({
   const poolAddress = hookAddress
 
   const {
-    estimateRemoveLiquidityGas,
     removeLiquidityInfinityStablePool,
     calcWithdrawOneCoin,
     removeLiquidityOneCoin,
@@ -305,7 +304,6 @@ export default function InfinityStableRemoveLiquidityProvider({
     customCurrencyAmount0,
     customCurrencyAmount1,
     customMaxBurnAmount,
-    estimateRemoveLiquidityGas,
     removeLiquidityInfinityStablePool,
     removeLiquidityOneCoin,
     removeLiquidityImbalance,

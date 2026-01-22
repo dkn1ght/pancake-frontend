@@ -26,6 +26,7 @@ const zCurrencyAmount = z
     value: zBigNumber,
   })
   .required()
+const zCurrencyAmountOptional = zCurrencyAmount.optional()
 
 const zV2Pool = z
   .object({
@@ -101,14 +102,16 @@ const zInfinityStablePool = z
     currency1: zCurrency,
     fee: zFee,
     tickSpacing: z.number(),
-    hooks: zAddress,
-    hooksRegistrationBitmap: zHooksRegistrationBitmap,
     id: zHex,
     poolManager: zAddress,
-    reserve0: zCurrencyAmount,
-    reserve1: zCurrencyAmount,
   })
   .required()
+  .extend({
+    hooks: zAddress.optional(),
+    hooksRegistrationBitmap: zHooksRegistrationBitmap.optional(),
+    reserve0: zCurrencyAmountOptional,
+    reserve1: zCurrencyAmountOptional,
+  })
 
 export const zPools = z.array(
   z.union([zV2Pool, zV3Pool, zStablePool, zInfinityClPool, zInfinityBinPool, zInfinityStablePool]),

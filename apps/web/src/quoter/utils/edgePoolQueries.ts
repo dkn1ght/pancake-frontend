@@ -119,7 +119,7 @@ const fetchInfinityPoolsLight = async (
     fallbacks: [getInfinityPoolsOnChain],
     fallbackTimeout: 5_000,
   })
-  return call(addressA, addressB, chainId, type)
+  return call(addressA, addressB, chainId)
 }
 const fetchInfinityPools = async (addressA: Address, addressB: Address, chainId: ChainId, type: 'full' | 'light') => {
   const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId, type)
@@ -341,7 +341,7 @@ type PaginatedResponse = {
 type FetchAllPoolsParams = {
   baseUrl: string
   orderBy?: 'tvlUSD' | 'volumeUSD24h' | 'apr24h'
-  protocols: Array<'v2' | 'v3' | 'infinityBin' | 'infinityCl' | 'stable'>
+  protocols: Array<'v2' | 'v3' | 'infinityBin' | 'infinityCl' | 'stable' | 'infinityStable'>
   chains: Array<
     | 'bsc'
     | 'bsc-testnet'

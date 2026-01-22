@@ -73,7 +73,9 @@ async function fetchExplorerFarmPools(query: FarmQuery) {
   const resp = await explorerApiClient.GET('/cached/pools/farming', {
     params: {
       query: {
-        protocols: protocols.length > 0 ? protocols : DEFAULT_PROTOCOLS,
+        protocols: (protocols.length > 0 ? protocols : DEFAULT_PROTOCOLS).filter(
+          (p) => p !== Protocol.InfinitySTABLE,
+        ) as Array<'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl'>,
         chains: chainNames,
       },
     },
@@ -429,7 +431,9 @@ async function fetchAllExplorerPools(query: FarmQuery) {
   const chainIds = chains.length > 0 ? chains : supportedChainIdV4
   const poolQuery = {
     baseUrl: `${process.env.NEXT_PUBLIC_EXPLORE_API_ENDPOINT}/cached/pools/list`,
-    protocols: protocols.length > 0 ? protocols : DEFAULT_PROTOCOLS,
+    protocols: (protocols.length > 0 ? protocols : DEFAULT_PROTOCOLS) as Array<
+      'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl' | 'infinityStable'
+    >,
     chains: chainIds.map((chain) => getEdgeChainName(chain as ChainId)),
     maxPages: 2,
     orderBy: getOrder(sortBy),
@@ -454,7 +458,7 @@ async function fetchAllExplorerPoolsByAddress(query: FarmQuery, isPool: boolean 
     chunks.map((addrChunk) => {
       return edgeQueries.fetchAllPools({
         baseUrl,
-        protocols: protocolList,
+        protocols: protocolList as Array<'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl' | 'infinityStable'>,
         chains: chainNames,
         pools: isPool ? addrChunk : undefined,
         tokens: !isPool ? addrChunk : undefined,

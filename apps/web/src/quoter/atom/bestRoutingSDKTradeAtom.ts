@@ -54,7 +54,7 @@ export const bestRoutingSDKTradeAtom = atomFamily((option: QuoteQuery) => {
           gasPriceWei: gasPriceWei?.toString() || '',
           maxHops: option.maxHops,
           maxSplits,
-          candidatePools: candidatePools.map(SmartRouter.Transformer.serializePool),
+          candidatePools: candidatePools.map(SmartRouter.Transformer.serializePool) as any,
           signal: controller.signal,
         })
 

@@ -45,7 +45,9 @@ export const fetchExplorerFarmPools = async (
       signal,
       params: {
         query: {
-          protocols: args.protocols ?? DEFAULT_PROTOCOLS,
+          protocols: (args.protocols ?? DEFAULT_PROTOCOLS).filter((p) => p !== Protocol.InfinitySTABLE) as Array<
+            'v2' | 'v3' | 'stable' | 'infinityBin' | 'infinityCl'
+          >,
           chains: chains.reduce((requestChainIds, currentChainId) => {
             const chainName = currentChainId ? getMainnetChainNameInKebabCase(currentChainId) : undefined
             if (chainName) {

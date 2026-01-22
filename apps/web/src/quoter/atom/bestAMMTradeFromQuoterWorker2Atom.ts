@@ -109,7 +109,7 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
           maxHops: option.maxHops,
           maxSplits,
           poolTypes: getAllowedPoolTypes(option),
-          candidatePools: serializedPools,
+          candidatePools: serializedPools as any,
           onChainQuoterGasLimit: quoterConfig?.gasLimit?.toString(),
           quoteCurrencyUsdPrice,
           nativeCurrencyUsdPrice,
