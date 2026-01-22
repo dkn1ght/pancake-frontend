@@ -14,11 +14,13 @@ type LiquidityDistributionChartProps = {
   data?: LiquidityChartData[]
   currentPrice?: number
   height?: number
+  width?: number | string
   compact?: boolean
 }
 
-const ChartContainer = styled(Box)`
+const ChartContainer = styled(Box)<{ width?: number | string }>`
   position: relative;
+  width: ${({ width }) => (typeof width === 'number' ? `${width}px` : width || '100%')};
 `
 
 const ControlsWrapper = styled(Flex)`
@@ -85,6 +87,7 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
   data,
   currentPrice,
   height = 300,
+  width = '100%',
   compact = false,
 }) => {
   const { theme } = useTheme()
@@ -121,9 +124,11 @@ export const LiquidityDistributionChart: React.FC<LiquidityDistributionChartProp
     )
   }
 
+  const widthValue = typeof width === 'number' ? `${width}px` : width
+
   return (
-    <ChartContainer height={`${height}px`}>
-      <ResponsiveContainer width="100%" height="100%">
+    <ChartContainer height={`${height}px`} width={width}>
+      <ResponsiveContainer width={widthValue} height="100%">
         <BarChart
           data={zoomedData}
           margin={{

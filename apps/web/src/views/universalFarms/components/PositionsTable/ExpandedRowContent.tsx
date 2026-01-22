@@ -272,7 +272,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
               {chartLoading ? (
                 <Skeleton height={120} />
               ) : chartData ? (
-                <LiquidityDistributionChart data={chartData} height={120} compact />
+                <LiquidityDistributionChart data={chartData} height={120} width={600} compact />
               ) : null}
             </ChartContainer>
           )}
