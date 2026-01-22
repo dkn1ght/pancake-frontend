@@ -54,7 +54,7 @@ export const StablePositionItem = memo(
       [pool?.pid, poolLength, bCakeWrapperAddress, startTimestamp, endTimestamp],
     )
 
-    console.log('StablePositionItem fee', data.protocol, fee?.toSignificant(2))
+    console.log('StablePositionItem stableTotalFee', stableTotalFee)
 
     return (
       <>
@@ -69,11 +69,7 @@ export const StablePositionItem = memo(
             removed={false}
             outOfRange={false}
             protocol={data.protocol}
-            fee={
-              data.protocol === Protocol.InfinitySTABLE
-                ? Number(fee?.toSignificant(2)) * 10000
-                : Number(stableTotalFee) * 10000
-            }
+            fee={stableTotalFee * 10000}
             isStaked={false}
             amount0={nativeDeposited0}
             amount1={nativeDeposited1}

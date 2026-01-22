@@ -24,7 +24,7 @@ import { Address, erc20Abi, zeroAddress } from 'viem'
 import { StablePoolInfo, V2PoolInfo } from '../type'
 import { StableLPDetail, V2LPDetail } from './type'
 
-const STABLE_POOL_FEE_DENOMINATOR = BigInt(1e8)
+const STABLE_POOL_FEE_DENOMINATOR = BigInt(1e6)
 
 /**
  * Given two tokens return the liquidity token that represents its liquidity shares
@@ -570,6 +570,8 @@ export const getInfinityStablePairDetails = async (
     // Sort tokens
     const [sortedToken0, sortedToken1] = token0.sortsBefore(token1) ? [token0, token1] : [token1, token0]
 
+    const feePercent = new Percent(fee, STABLE_POOL_FEE_DENOMINATOR)
+
     // Create LegacyStableSwapPair manually (createStableSwapPair is not exported from package)
     const pair: LegacyStableSwapPair = {
       token0: sortedToken0,
@@ -581,15 +583,16 @@ export const getInfinityStablePairDetails = async (
       infoStableSwapAddress: pos.hookAddress,
       liquidityToken: new ERC20Token(chainId, pos.hookAddress, 18, 'Stable-LP', 'Pancake StableSwap LPs'),
       price: new Price(sortedToken0, sortedToken1, '0', '1'),
-      fee: new Percent(fee, STABLE_POOL_FEE_DENOMINATOR),
+      fee: feePercent,
       adminFee: new Percent(0),
       involvesToken: (token) => token.equals(sortedToken0) || token.equals(sortedToken1),
       stableLpFee: 0,
-      stableTotalFee: 0,
+      // Why divide 100?
+      // So it will be compatitble with StableSwap pool.
+      // In presentation, fee={stableTotalFee * 10000}
+      stableTotalFee: Number(feePercent.toSignificant(2)) / 100,
       stableLpFeeRateOfTotalFee: 0,
     }
-
-    console.log('getInfinityStablePairDetails pair.fee', pair.fee.toSignificant())
 
     stablePairs.push(pair)
   }
