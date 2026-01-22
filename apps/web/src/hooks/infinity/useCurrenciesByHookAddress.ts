@@ -18,13 +18,13 @@ export const useCurrenciesByHookAddress = (hookAddress: Hex | Address | undefine
           address: hookAddress as Address,
           abi: infinityStableHookABI,
           functionName: 'coins',
-          args: [0],
+          args: [0n],
         }),
         publicClient.readContract({
           address: hookAddress as Address,
           abi: infinityStableHookABI,
           functionName: 'coins',
-          args: [1],
+          args: [1n],
         }),
       ])
 
