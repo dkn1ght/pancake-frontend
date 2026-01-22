@@ -62,7 +62,7 @@ export const StablePositionItem = memo(
           <PositionItem
             chainId={chainId}
             pool={pool}
-            link={`/stable/${lpAddress}`}
+            link={`/${data.protocol === Protocol.InfinitySTABLE ? 'infinityStable' : 'stable'}/${lpAddress}`}
             totalPriceUSD={nativeTotalPriceUSD}
             currency0={token0}
             currency1={token1}
