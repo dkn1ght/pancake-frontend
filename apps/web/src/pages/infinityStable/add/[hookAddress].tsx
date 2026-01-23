@@ -10,7 +10,7 @@ import { useRouter } from 'next/router'
 import { NextPageWithLayout } from 'utils/page.types'
 import { CHAIN_IDS } from 'utils/wagmi'
 import AddLiquidityV2FormProvider from 'views/AddLiquidity/AddLiquidityV2FormProvider'
-import { InfinityPoolInfoHeader } from 'views/AddLiquidityInfinity/components/InfinityPoolInfoHeader'
+import { StableInfinityPoolInfoHeader } from 'views/AddLiquidityInfinity/components/InfinityPoolInfoHeader'
 import InfinityStableAddLiquidityProvider from 'views/StableInfinity/components/InfinityStableAddLiquidityProvider'
 
 const AddInfinityStableLiquidityPage = () => {
@@ -46,7 +46,7 @@ const AddInfinityStableLiquidityPage = () => {
         </Box>
         <FlexGap flexDirection="column" gap={isLg ? '24px' : '16px'} mt={['16px', '24px', '24px', '24px']}>
           <SkeletonV2 isDataReady={Boolean(hookAddress && chainId)}>
-            <InfinityPoolInfoHeader isStableInfinity poolId={hookAddress as `0x${string}`} chainId={chainId} />
+            <StableInfinityPoolInfoHeader hookAddress={hookAddress as `0x${string}`} chainId={chainId} />
           </SkeletonV2>
           <SkeletonV2 isDataReady={Boolean(hookAddress && currencyIdA && currencyIdB)}>
             <InfinityStableAddLiquidityProvider
