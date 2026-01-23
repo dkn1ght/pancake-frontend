@@ -8,14 +8,13 @@ import {
   decodeCLPoolParameters,
 } from '@pancakeswap/infinity-sdk'
 import { infinityStableHookABI } from '@pancakeswap/infinity-stable-sdk'
-import { CurrencyAmount, Native, Percent } from '@pancakeswap/sdk'
+import { Native } from '@pancakeswap/sdk'
 import { Currency, Price, Token } from '@pancakeswap/swap-sdk-core'
-import { PoolType, getTokenPrice, type StablePool } from '@pancakeswap/smart-router'
 import set from 'lodash/set'
 import { chainIdToExplorerInfoChainName, explorerApiClient } from 'state/info/api/client'
 import { getPoolManagerAddress } from 'utils/addressHelpers'
 import { publicClient } from 'utils/viem'
-import { Address, Hex, isAddressEqual, zeroAddress } from 'viem'
+import { Address, Hex, erc20Abi, isAddressEqual, zeroAddress } from 'viem'
 import {
   InfinityBinPoolInfo,
   InfinityCLPoolInfo,
@@ -282,41 +281,83 @@ export const fetchStableInfinityPoolInfo = async (
       ],
     })
 
-    // Check farming status
-    const farmConfig = await fetchAllUniversalFarms()
-    const isFarming = farmConfig.some((farm) => farm.lpAddress?.toLowerCase() === hookAddress.toLowerCase())
+    // Fetch token decimals
+    const isToken0Native = isAddressEqual(token0Address as Address, zeroAddress)
 
-    // Create token instances (handle native currency if needed)
-    const token0 = isAddressEqual(token0Address as Address, zeroAddress)
+    let decimals0: number
+    let decimals1: number
+
+    if (isToken0Native) {
+      // Native token always has 18 decimals
+      decimals0 = 18
+      const [token1Decimals] = await client.multicall({
+        allowFailure: false,
+        contracts: [
+          {
+            address: token1Address as Address,
+            abi: erc20Abi,
+            functionName: 'decimals',
+          },
+        ],
+      })
+      decimals1 = token1Decimals as number
+    } else {
+      // Fetch decimals for both ERC20 tokens
+      const [token0Decimals, token1Decimals] = await client.multicall({
+        allowFailure: false,
+        contracts: [
+          {
+            address: token0Address as Address,
+            abi: erc20Abi,
+            functionName: 'decimals',
+          },
+          {
+            address: token1Address as Address,
+            abi: erc20Abi,
+            functionName: 'decimals',
+          },
+        ],
+      })
+      decimals0 = token0Decimals as number
+      decimals1 = token1Decimals as number
+    }
+
+    // Create token instances with correct decimals
+    const token0 = isToken0Native
       ? Native.onChain(chainId)
-      : new Token(chainId, token0Address as Address, 18, '')
-    const token1 = new Token(chainId, token1Address as Address, 18, '')
+      : new Token(chainId, token0Address as Address, decimals0, '')
+    const token1 = new Token(chainId, token1Address as Address, decimals1, '')
 
-    // Convert fee to Percent (denominator is 1e6)
-    const feePercent = new Percent(fee as bigint, BigInt(1e6))
-
-    // Convert balances to CurrencyAmount
-    const balances = [
-      CurrencyAmount.fromRawAmount(token0, balance0 as bigint),
-      CurrencyAmount.fromRawAmount(token1, balance1 as bigint),
-    ]
-
-    // Construct pool object for price calculation
-    const pool = {
-      type: PoolType.STABLE as PoolType.STABLE,
-      address: hookAddress as Address,
-      amplifier: amplifier as bigint,
-      balances,
-      fee: feePercent,
-    } as StablePool
-
-    // Calculate token prices
+    // Calculate token prices using get_p
     let token0Price: Price<Currency, Currency> | undefined
     let token1Price: Price<Currency, Currency> | undefined
 
     try {
-      token0Price = getTokenPrice(pool, token0, token1)
-      token1Price = getTokenPrice(pool, token1, token0)
+      // Call get_p(0) to get state price from hook (1e18 precision)
+      const [p] = await client.multicall({
+        allowFailure: false,
+        contracts: [
+          {
+            address: hookAddress as Address,
+            abi: infinityStableHookABI,
+            functionName: 'get_p',
+            args: [0n],
+          },
+        ],
+      })
+
+      // Price construction from get_p result
+      // p is the state price scaled by 1e18
+      const P = p as bigint
+      const S = 10n ** 18n
+      const u0 = 10n ** BigInt(decimals0)
+      const u1 = 10n ** BigInt(decimals1)
+
+      // token1Price (token1 in terms of token0)
+      token1Price = new Price(token1, token0, (S * u1).toString(), (P * u0).toString())
+
+      // token0Price (token0 in terms of token1) - inverse
+      token0Price = new Price(token0, token1, (P * u0).toString(), (S * u1).toString())
     } catch (priceError) {
       console.warn('Error calculating token prices:', priceError)
       // Prices remain undefined if calculation fails
@@ -331,8 +372,8 @@ export const fetchStableInfinityPoolInfo = async (
       token1,
       feeTier: Number(fee),
       feeTierBase: 1e6,
-      isFarming,
       // BasePoolInfo defaults
+      isFarming: false,
       liquidity: undefined,
       tvlToken0: undefined,
       tvlToken1: undefined,
