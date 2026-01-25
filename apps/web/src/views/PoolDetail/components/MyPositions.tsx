@@ -81,6 +81,7 @@ const MyPositionsInner: React.FC<{ poolInfo: PoolInfo }> = ({ poolInfo }) => {
               return <InfinityBinPositionsTable poolInfo={poolInfo as InfinityBinPoolInfo} />
             case 'v2':
             case 'stable':
+            case 'infinityStable':
               return <V2OrSSPositionsTable poolInfo={poolInfo as V2PoolInfo | StablePoolInfo} />
             default:
               return <div>{t('Unsupported protocol: %protocol%', { protocol: poolInfo.protocol })}</div>

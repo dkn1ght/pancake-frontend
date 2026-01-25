@@ -10,8 +10,8 @@ import { Address, Hex } from 'viem'
 
 import { SLOW_INTERVAL } from 'config/constants'
 import { InfinityCLPoolInfo, PoolInfo } from '../../type'
-import { getAccountV2LpDetails, getStablePairDetails } from '../fetcher'
-import { getAccountInfinityCLPositionsWithFallback } from '../fetcher/infinity'
+import { getAccountV2LpDetails, getInfinityStablePairDetails, getStablePairDetails } from '../fetcher'
+import { getAccountInfinityCLPositionsWithFallback, getAccountInfinityStablePositions } from '../fetcher/infinity'
 import { getAccountInfinityBinPositionByPoolId } from '../fetcher/infinity/getAccountInfinityBinPositionByPoolId'
 import { getAccountV3Positions } from '../fetcher/v3'
 import {
@@ -70,6 +70,24 @@ export const useAccountPositionDetailByPool = <TProtocol extends keyof PoolPosit
         })
         return getStablePairDetails(chainId, account!, stablePair ? [stablePair] : [])
       }
+
+      if (poolInfo?.protocol === 'infinityStable') {
+        // NOTE: duplicate with useAccountInfinityStablePositions
+        // Get hook addresses with balances
+        const positions = await getAccountInfinityStablePositions(chainId, account!)
+
+        const positionsOfPool = positions.filter((position) => {
+          return isAddressEqual(position.hookAddress.toLowerCase(), poolInfo?.lpAddress?.toLowerCase() as Address)
+        })
+
+        if (!positionsOfPool?.length) return []
+
+        // Get detailed pair information
+        const data = await getInfinityStablePairDetails(chainId, account!, positionsOfPool)
+
+        return data
+      }
+
       if (poolInfo?.protocol === 'v3') {
         return getAccountV3Positions(chainId, account!)
       }
@@ -138,5 +156,6 @@ export const useAccountPositionDetailByPool = <TProtocol extends keyof PoolPosit
       data: positionsWithFarming,
     } as unknown as UseQueryResult<PoolPositionDetail[TProtocol]>
   }
+
   return result
 }

@@ -447,8 +447,6 @@ export const getInfinityStablePairDetails = async (
 
   if (!account || !client || !positions.length) return []
 
-  const farmsMap = await fetchAllUniversalFarmsMap()
-
   // Get token addresses and fees for each hook
   const tokenAddressCalls = positions.flatMap((pos) => [
     {
@@ -599,11 +597,6 @@ export const getInfinityStablePairDetails = async (
 
   if (!stablePairs.length) return []
 
-  // Get bCakeWrapper addresses
-  const bCakeWrapperAddresses = await Promise.all(
-    stablePairs.map((pair) => getBCakeWrapperAddress(pair.lpAddress, chainId, farmsMap)),
-  )
-
   // Get balances, total supplies, and farming info
   const balanceCalls = stablePairs.map((pair) => ({
     abi: erc20Abi,
@@ -619,24 +612,7 @@ export const getInfinityStablePairDetails = async (
     args: [],
   }))
 
-  const farmingCalls = bCakeWrapperAddresses.map((address) => {
-    if (address === '0x') {
-      return {
-        abi: v2BCakeWrapperABI,
-        address: zeroAddress,
-        functionName: 'userInfo',
-        args: [account] as const,
-      }
-    }
-    return {
-      abi: v2BCakeWrapperABI,
-      address,
-      functionName: 'userInfo',
-      args: [account] as const,
-    } as const
-  })
-
-  const [balances, totalSupplies, farming] = await Promise.all([
+  const [balances, totalSupplies] = await Promise.all([
     client
       .multicall({
         contracts: balanceCalls,
@@ -649,12 +625,6 @@ export const getInfinityStablePairDetails = async (
         allowFailure: true,
       })
       .then((res) => res.map((item) => item.result ?? 0n)),
-    client
-      .multicall({
-        contracts: farmingCalls,
-        allowFailure: true,
-      })
-      .then((res) => res.map((item) => item.result ?? Array(5).fill(0n))),
   ])
 
   // Calculate deposited amounts using calc_withdraw_one_coin
@@ -671,20 +641,6 @@ export const getInfinityStablePairDetails = async (
     address: pair.stableSwapAddress,
     functionName: 'calc_withdraw_one_coin',
     args: [balances[index], 1n] as const, // 1 for token1 (int128)
-  }))
-
-  const farmingCalcCoinsAmountCalls = stablePairs.map((pair, index) => ({
-    abi: infinityStableHookABI,
-    address: pair.stableSwapAddress,
-    functionName: 'calc_withdraw_one_coin',
-    args: [farming[index]?.[0] ?? 0n, 0n] as const,
-  }))
-
-  const farmingCalcCoinsAmountCalls1 = stablePairs.map((pair, index) => ({
-    abi: infinityStableHookABI,
-    address: pair.stableSwapAddress,
-    functionName: 'calc_withdraw_one_coin',
-    args: [farming[index]?.[0] ?? 0n, 1n] as const,
   }))
 
   // Calculate deposited amounts using calc_withdraw_one_coin
@@ -707,48 +663,20 @@ export const getInfinityStablePairDetails = async (
     item.status === 'success' && item.result ? item.result : 0n,
   )
 
-  const farmingToken0Multicall = await client.multicall({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    contracts: farmingCalcCoinsAmountCalls as any,
-    allowFailure: true,
-  })
-  const farmingToken0Amounts = farmingToken0Multicall.map((item) =>
-    item.status === 'success' && item.result ? item.result : 0n,
-  )
-
-  const farmingToken1Multicall = await client.multicall({
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    contracts: farmingCalcCoinsAmountCalls1 as any,
-    allowFailure: true,
-  })
-  const farmingToken1Amounts = farmingToken1Multicall.map((item) =>
-    item.status === 'success' && item.result ? item.result : 0n,
-  )
-
-  const farmConfig = await fetchAllUniversalFarms()
-
   const result = stablePairs.map((pair, index) => {
     const nativeBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, balances[index])
-    const farmingInfo = farming[index]
-    let farmingBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
-    let farmingBoosterMultiplier = 0
-    let farmingBoostedAmount = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
-    if (farmingInfo) {
-      farmingBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, farmingInfo[0].toString())
-      farmingBoosterMultiplier = new BigNumber(Number(farmingInfo[2])).div(1000000000000).toNumber()
-      farmingBoostedAmount = CurrencyAmount.fromRawAmount(pair.liquidityToken, farmingInfo[3].toString())
-    }
+    const farmingBalance = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
+    const farmingBoosterMultiplier = 0
+    const farmingBoostedAmount = CurrencyAmount.fromRawAmount(pair.liquidityToken, '0')
+
     const { token0, token1 } = pair
     const totalSupply = CurrencyAmount.fromRawAmount(pair.liquidityToken, totalSupplies[index].toString())
 
     const nativeDeposited0 = CurrencyAmount.fromRawAmount(token0.wrapped, nativeToken0Amounts[index].toString())
     const nativeDeposited1 = CurrencyAmount.fromRawAmount(token1.wrapped, nativeToken1Amounts[index].toString())
 
-    const farmingDeposited0 = CurrencyAmount.fromRawAmount(token0.wrapped, farmingToken0Amounts[index].toString())
-    const farmingDeposited1 = CurrencyAmount.fromRawAmount(token1.wrapped, farmingToken1Amounts[index].toString())
-
-    const STABLE_UNIVERSAL_FARMS = farmConfig.filter((farm) => farm.protocol === Protocol.STABLE)
-    const isStaked = !!STABLE_UNIVERSAL_FARMS.find((farm) => farm.lpAddress === pair.lpAddress)
+    const farmingDeposited0 = CurrencyAmount.fromRawAmount(token0.wrapped, '0')
+    const farmingDeposited1 = CurrencyAmount.fromRawAmount(token1.wrapped, '0')
 
     return {
       nativeBalance,
@@ -761,7 +689,7 @@ export const getInfinityStablePairDetails = async (
       farmingDeposited1,
       farmingBoostedAmount,
       farmingBoosterMultiplier,
-      isStaked,
+      isStaked: false,
       protocol: Protocol.InfinitySTABLE as Protocol.InfinitySTABLE,
     }
   })
