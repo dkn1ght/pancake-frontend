@@ -9,7 +9,6 @@ import {
 import { GetInfinityCandidatePoolsParams } from '../types'
 import { fillPoolsWithBins, getInfinityBinCandidatePoolsWithoutBins } from './getInfinityBinPools'
 import { fillClPoolsWithTicks, getInfinityClCandidatePoolsWithoutTicks } from './getInfinityClPools'
-import { getInfinityStableCandidatePools } from './getInfinityStablePools'
 import { getInfinityPoolTvl } from './getPoolTvl'
 
 export const getInfinityCandidatePools = async (params: GetInfinityCandidatePoolsParams) => {
@@ -51,21 +50,9 @@ async function fetchPoolsOnChain(params: GetInfinityCandidatePoolsParams) {
 export const getInfinityCandidatePoolsLite = async (
   params: GetInfinityCandidatePoolsParams,
 ): Promise<(InfinityClPool | InfinityBinPool | InfinityStablePool)[]> => {
-  console.log('calling fetchPoolsOnChain')
+  const pools = await fetchPoolsOnChain(params)
 
-  // TODO: disable fetchPoolsOnChain for faster development
-  const pools: InfinityPoolWithTvl[] = []
-
-  console.log('calling getInfinityStableCandidatePools')
-
-  const stableInfinityPools = await getInfinityStableCandidatePools(params)
-
-  console.log('stableInfinityPools: ', stableInfinityPools)
-
-  // Filter pools by TVL, and return Pools omitted tvlUSD field
   const filtered = infinityPoolTvlSelector(params.currencyA, params.currencyB, pools)
 
-  return [...filtered, ...stableInfinityPools] as (InfinityClPool | InfinityBinPool | InfinityStablePool)[]
-
-  // return filtered as (InfinityClPool | InfinityBinPool)[]
+  return filtered as (InfinityClPool | InfinityBinPool)[]
 }

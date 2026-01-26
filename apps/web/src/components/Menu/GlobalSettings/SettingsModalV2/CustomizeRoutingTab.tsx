@@ -19,6 +19,7 @@ import { memo, useEffect } from 'react'
 import {
   useOnlyOneAMMSourceEnabled,
   useUserInfinitySwapEnable,
+  useUserInfinityStableSwapEnable,
   useUserSplitRouteEnable,
   useUserStableSwapEnable,
   useUserV2SwapEnable,
@@ -35,6 +36,7 @@ export const CustomizeRoutingTab = memo(() => {
   const [v2Enable, setV2Enable] = useUserV2SwapEnable()
   const [v3Enable, setV3Enable] = useUserV3SwapEnable()
   const [infinityEnable, setInfinityEnable] = useUserInfinitySwapEnable()
+  const [infinityStableEnable, setInfinityStableEnable] = useUserInfinityStableSwapEnable()
   const [xEnable, setXEnable] = usePCSX()
   const [split, setSplit] = useUserSplitRouteEnable()
   const [singleHopOnly, setSingleHopOnly] = useUserSingleHopOnly()
@@ -108,6 +110,30 @@ export const CustomizeRoutingTab = memo(() => {
               scale="md"
               checked={infinityEnable}
               onChange={() => setInfinityEnable((s) => !s)}
+            />
+          </Flex>
+          <Flex justifyContent="space-between" alignItems="center" mb="24px">
+            <Flex alignItems="center">
+              <Text>PancakeSwap InfinityStable</Text>
+              <QuestionHelper
+                text={
+                  <Flex>
+                    <Text mr="5px">
+                      {t(
+                        'InfinityStable provides stable swap functionality with hooks on top of Infinity infrastructure, offering optimized trading for stable or pegged assets.',
+                      )}
+                    </Text>
+                  </Flex>
+                }
+                placement="top"
+                ml="4px"
+              />
+            </Flex>
+            <Toggle
+              disabled={infinityStableEnable && onlyOneAMMSourceEnabled}
+              scale="md"
+              checked={infinityStableEnable}
+              onChange={() => setInfinityStableEnable((s) => !s)}
             />
           </Flex>
           <Flex justifyContent="space-between" alignItems="center" mb="24px">

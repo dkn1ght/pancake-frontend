@@ -9,6 +9,7 @@ const userUseStableSwapAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useSta
 const userUseV2SwapAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useV2Swap', true)
 const userUseV3SwapAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useV3Swap', true)
 const userUseInfinitySwapAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useInfinitySwap', true)
+const userUseInfinityStableSwapAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useInfinityStableSwap', true)
 const userUserSplitRouteAtom = atomWithStorageWithErrorCatch<boolean>('pcs:useSplitRouting', true)
 const userUseXAtom = atomWithStorageWithErrorCatch<boolean | undefined>('pcs:useX', undefined)
 
@@ -33,15 +34,23 @@ export function useUserInfinitySwapEnable() {
   return useAtom(userUseInfinitySwapAtom)
 }
 
+export function useUserInfinityStableSwapEnable() {
+  return useAtom(userUseInfinityStableSwapAtom)
+}
+
 export function useUserSplitRouteEnable() {
   return useAtom(userUserSplitRouteAtom)
 }
 
 const derivedOnlyOneAMMSourceEnabledAtom = atom((get) => {
   return (
-    [get(userUseStableSwapAtom), get(userUseV2SwapAtom), get(userUseV3SwapAtom), get(userUseInfinitySwapAtom)].filter(
-      Boolean,
-    ).length === 1
+    [
+      get(userUseStableSwapAtom),
+      get(userUseV2SwapAtom),
+      get(userUseV3SwapAtom),
+      get(userUseInfinitySwapAtom),
+      get(userUseInfinityStableSwapAtom),
+    ].filter(Boolean).length === 1
   )
 })
 
@@ -56,6 +65,7 @@ const derivedRoutingSettingChangedAtom = atom(
       get(userUseV2SwapAtom),
       get(userUseV3SwapAtom),
       get(userUseInfinitySwapAtom),
+      get(userUseInfinityStableSwapAtom),
       get(userUserSplitRouteAtom),
       !get(userSingleHopAtom),
     ].some((x) => x === false)
@@ -65,6 +75,7 @@ const derivedRoutingSettingChangedAtom = atom(
     set(userUseV2SwapAtom, true)
     set(userUseV3SwapAtom, true)
     set(userUseInfinitySwapAtom, true)
+    set(userUseInfinityStableSwapAtom, true)
     set(userUserSplitRouteAtom, true)
     set(userSingleHopAtom, false)
   },

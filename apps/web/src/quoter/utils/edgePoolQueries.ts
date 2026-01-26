@@ -124,14 +124,9 @@ const fetchInfinityPoolsLight = async (
 const fetchInfinityPools = async (addressA: Address, addressB: Address, chainId: ChainId, type: 'full' | 'light') => {
   const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId, type)
 
-  const infinityStablePools = pools.filter((pool) => pool.type === PoolType.InfinityStable)
+  const restPools = pools.filter((pool) => pool.type !== PoolType.InfinityStable)
 
-  // const restPools = pools.filter((pool) => pool.type !== PoolType.InfinityStable)
-
-  // const fillTicksPools = await fillTicksAndBins(restPools)
-  const fillTicksPools = []
-
-  return [...fillTicksPools, ...infinityStablePools]
+  return fillTicksAndBins(restPools)
 }
 
 const getInfinityPoolsOnChain = async (addressA: Address, addressB: Address, chainId: ChainId) => {
@@ -223,6 +218,27 @@ const fetchSSPool = async (addressA: Address, addressB: Address, chainId: ChainI
   })
 }
 
+const fetchInfinityStablePools = async (addressA: Address, addressB: Address, chainId: ChainId) => {
+  try {
+    const [currencyA, currencyB] = await Promise.all([
+      mockCurrency(addressA, chainId, getProvider()),
+      mockCurrency(addressB, chainId, getProvider()),
+    ])
+
+    const pools = await InfinityRouter.getInfinityStableCandidatePools({
+      currencyA,
+      currencyB,
+      clientProvider: getProvider(),
+    })
+
+    return pools
+  } catch (error) {
+    // Return empty array on unsupported chains or missing client
+    console.warn('Failed to fetch Infinity Stable pools:', error)
+    return []
+  }
+}
+
 const querySingleType = async (
   chainId: ChainId,
   protocol: Protocol,
@@ -243,6 +259,9 @@ const querySingleType = async (
     case 'infinityBin':
     case 'infinityCl': {
       return fetchInfinityPools(addressA, addressB, chainId, type)
+    }
+    case 'infinityStable': {
+      return fetchInfinityStablePools(addressA, addressB, chainId)
     }
     default:
       throw new Error('invalid pool')
@@ -479,6 +498,7 @@ export const edgeQueries = {
   fetchV3Pools,
   fetchV3PoolsWithoutTicks,
   fetchSSPool,
+  fetchInfinityStablePools,
   fetchInfinityPools,
   fetchInfinityPoolsLight,
   getInfinityPoolsOnChain,

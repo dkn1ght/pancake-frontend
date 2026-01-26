@@ -1,5 +1,5 @@
 import { ChainId } from '@pancakeswap/chains'
-import { INFINITY_SUPPORTED_CHAINS } from '@pancakeswap/infinity-sdk'
+import { INFINITY_STABLE_SUPPORTED_CHAINS, INFINITY_SUPPORTED_CHAINS } from '@pancakeswap/infinity-sdk'
 import { PoolQuery, PoolQueryOptions, QuoteQuery, SVMQuoteQuery } from 'quoter/quoter.types'
 import { getViemClients, viemClients } from 'utils/viem'
 import { PoolHashHelper } from './PoolHashHelper'
@@ -52,6 +52,7 @@ export const createPoolQuery = (quoteQuery: QuoteQuery, controller?: AbortContro
 
   const poolOptions: PoolQueryOptions = {
     infinity: quoteQuery.infinitySwap && INFINITY_SUPPORTED_CHAINS.includes(currency!.chainId),
+    infinityStable: !!quoteQuery.infinityStableSwap && INFINITY_STABLE_SUPPORTED_CHAINS.includes(currency!.chainId),
     v2Pools: !!quoteQuery.v2Swap,
     v3Pools: !!quoteQuery.v3Swap,
     stableSwap: !!quoteQuery.stableSwap,
