@@ -24,7 +24,7 @@ export const FeeTier = forwardRef<HTMLSpanElement, FeeTierProps>(
           <>
             {type === "infinityStable" ? (
               <>
-                <span style={{ textTransform: "capitalize" }}>{type}</span>
+                <span style={{ textTransform: "capitalize" }}>Infinity</span>
                 <span style={{ opacity: 0.5 }}>|</span>
                 <span style={{ textTransform: "capitalize" }}>SS</span>
               </>
