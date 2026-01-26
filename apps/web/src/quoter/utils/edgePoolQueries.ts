@@ -289,6 +289,9 @@ const querySingleTypeLite = async (
     case 'infinityCl': {
       return fetchInfinityPoolsLight(addressA, addressB, chainId, type)
     }
+    case 'infinityStable': {
+      return fetchInfinityStablePools(addressA, addressB, chainId)
+    }
     default:
       throw new Error('invalid pool')
   }
@@ -299,6 +302,8 @@ const fetchAllCandidatePools = async (
   chainId: ChainId,
   protocols: Protocol[],
 ) => {
+  console.log('fetchAllCandidatePools protocols', protocols)
+
   const queries = await Promise.all(
     protocols
       .filter((x) => x !== 'infinityBin') // For infinity pools fetch together
