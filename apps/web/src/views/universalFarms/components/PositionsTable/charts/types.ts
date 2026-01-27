@@ -1,0 +1,43 @@
+import type { Protocol } from '@pancakeswap/farms'
+import type { Currency } from '@pancakeswap/swap-sdk-core'
+import type { FeeAmount } from '@pancakeswap/v3-sdk'
+import type { Address } from 'viem'
+import type { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
+
+export type { LiquidityChartData } from 'components/LiquidityChart'
+
+export const CHART_HEIGHT = 120
+export const CHART_WIDTH = 600
+
+/** Props passed to the protocol-agnostic chart router */
+export type PositionChartByProtocolProps = {
+  protocol: Protocol
+  position: UnifiedPositionDetail
+  currency0?: Currency
+  currency1?: Currency
+  chainId: number
+  poolId?: Address
+}
+
+/** Props for V3 liquidity distribution chart. Same inputs as Add Liquidity V3 density chart. */
+export type V3PositionChartProps = {
+  currency0: Currency | undefined
+  currency1: Currency | undefined
+  feeAmount: FeeAmount | undefined
+}
+
+/** Props for Infinity CL liquidity distribution chart. Same inputs as Add Liquidity Infinity CL. */
+export type InfinityCLPositionChartProps = {
+  poolId: Address | undefined
+  chainId: number | undefined
+  baseCurrency: Currency | undefined
+  quoteCurrency: Currency | undefined
+}
+
+/** Props for Infinity Bin liquidity distribution chart. Same inputs as Add Liquidity Infinity Bin. */
+export type InfinityBinPositionChartProps = {
+  poolId: Address | undefined
+  chainId: number | undefined
+  baseCurrency: Currency | undefined
+  quoteCurrency: Currency | undefined
+}

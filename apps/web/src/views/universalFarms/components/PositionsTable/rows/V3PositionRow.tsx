@@ -114,7 +114,21 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     const ticksLimit = calculateTickLimits(tickSpacing)
     const isTickAtLimit = getTickAtLimitStatus(tickLower, tickUpper, ticksLimit)
 
-    return calculateTickBasedPriceRange(tickLower, tickUpper, currency0, currency1, poolForCalc, isTickAtLimit)
+    const isFlipped = Boolean(
+      currency0?.wrapped?.address &&
+        poolForCalc.token1?.address &&
+        currency0.wrapped.address.toLowerCase() === poolForCalc.token1.address.toLowerCase(),
+    )
+
+    return calculateTickBasedPriceRange(
+      tickLower,
+      tickUpper,
+      currency0,
+      currency1,
+      poolForCalc,
+      isTickAtLimit,
+      isFlipped,
+    )
   }, [v3Pool, v3Info.pool, position, currency0, currency1])
 
   // Get pool address using the same method as V3PositionItem

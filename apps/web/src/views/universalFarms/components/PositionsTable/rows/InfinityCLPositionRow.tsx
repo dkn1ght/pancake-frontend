@@ -151,7 +151,21 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     const ticksLimit = calculateTickLimits(tickSpacing)
     const isTickAtLimit = getTickAtLimitStatus(tickLower, tickUpper, ticksLimit)
 
-    return calculateTickBasedPriceRange(tickLower, tickUpper, currency0, currency1, poolForCalc, isTickAtLimit)
+    const isFlipped = Boolean(
+      currency0?.wrapped?.address &&
+        poolForCalc.token1?.address &&
+        currency0.wrapped.address.toLowerCase() === poolForCalc.token1.address.toLowerCase(),
+    )
+
+    return calculateTickBasedPriceRange(
+      tickLower,
+      tickUpper,
+      currency0,
+      currency1,
+      poolForCalc,
+      isTickAtLimit,
+      isFlipped,
+    )
   }, [clPool, infinityInfo.pool, position, currency0, currency1])
 
   // Type guard to check if pool is InfinityPoolInfo

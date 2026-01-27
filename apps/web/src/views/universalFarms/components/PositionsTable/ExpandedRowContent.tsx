@@ -20,7 +20,6 @@ import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { displayApr } from '@pancakeswap/utils/displayApr'
 import { CurrencyLogo } from 'components/Logo'
-import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
 import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
 import { $path } from 'next-typesafe-url'
@@ -49,6 +48,7 @@ import {
   useV3PositionApr,
 } from 'views/universalFarms/hooks/usePositionAPR'
 import { isSolana } from '@pancakeswap/chains'
+import { PositionChartByProtocol } from './charts'
 
 type EarningsBreakdown = {
   fee0Amount?: number
@@ -173,11 +173,6 @@ const ActionButtonsContainer = styled(Flex)`
   margin-top: 26px;
 `
 
-const ChartContainer = styled(Box)`
-  margin: 8px 0;
-  height: 120px;
-`
-
 export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   position,
   pool,
@@ -200,8 +195,6 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   const [inverted, setInverted] = useState(false)
 
   const {
-    chartData,
-    chartLoading,
     currency0: hookCurrency0,
     currency1: hookCurrency1,
     currentPrice,
@@ -330,13 +323,14 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         {/* Price Range Column - Chart only, no duplicate price range */}
         <Column $hasBorder $flex="1" $minWidth="240px">
           {showChart && (
-            <ChartContainer>
-              {chartLoading ? (
-                <Skeleton height={120} />
-              ) : chartData ? (
-                <LiquidityDistributionChart data={chartData} height={120} width={600} compact />
-              ) : null}
-            </ChartContainer>
+            <PositionChartByProtocol
+              protocol={position.protocol}
+              position={position}
+              currency0={currency0 as Currency}
+              currency1={currency1 as Currency}
+              chainId={chainId}
+              poolId={poolId}
+            />
           )}
 
           <FlexGap flexDirection="column" gap="0px" mt="8px">
@@ -559,15 +553,6 @@ function useExpandedData(position: UnifiedPositionDetail) {
   const currency0 = infinityInfo.currency0 || v3Info.currency0
   const currency1 = infinityInfo.currency1 || v3Info.currency1
 
-  const chartDataResult = useLiquidityChartData({
-    protocol: position.protocol,
-    chainId,
-    poolId,
-    currencyA: currency0,
-    currencyB: currency1,
-    feeAmount: 'fee' in position ? position.fee : undefined,
-  })
-
   const currentPrice = useMemo(() => {
     const info = infinityInfo.pool ? infinityInfo : v3Info
     if (!info.pool?.token0Price) return null
@@ -577,9 +562,6 @@ function useExpandedData(position: UnifiedPositionDetail) {
   const removed = infinityInfo.removed || v3Info.removed
 
   return {
-    chartData: chartDataResult.data,
-    chartLoading: chartDataResult.isLoading,
-    chartError: chartDataResult.error,
     currency0,
     currency1,
     currentPrice,
