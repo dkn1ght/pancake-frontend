@@ -105,8 +105,8 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
 
     const fee0Amount = infinityCLFees.feeAmount0 ? BN(infinityCLFees.feeAmount0.toExact()).toNumber() : 0
     const fee1Amount = infinityCLFees.feeAmount1 ? BN(infinityCLFees.feeAmount1.toExact()).toNumber() : 0
-    const fee0USD = infinityCLFees.fiatValue0 ? BN(infinityCLFees.fiatValue0.toExact()).toNumber() : 0
-    const fee1USD = infinityCLFees.fiatValue1 ? BN(infinityCLFees.fiatValue1.toExact()).toNumber() : 0
+    const fee0USD = fee0Amount > 0 && price0Usd != null ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+    const fee1USD = fee1Amount > 0 && price1Usd != null ? BN(fee1Amount).times(price1Usd).toNumber() : 0
 
     const rewardsAmount = infinityCLEarnings.data?.rewardsAmount
     const farmRewardsAmount = rewardsAmount
@@ -125,15 +125,19 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
           : undefined,
       rewardCurrency: rewardsAmount?.currency,
     }
-  }, [infinityCLFees, infinityCLEarnings.data, removed])
+  }, [infinityCLFees, infinityCLEarnings.data, removed, price0Usd, price1Usd])
 
   const earnings = useMemo(() => {
-    const lpFeesUSD = infinityCLFees.totalFiatValue ? BN(infinityCLFees.totalFiatValue.toExact()).toNumber() : 0
+    const fee0Amt = infinityCLFees.feeAmount0 ? BN(infinityCLFees.feeAmount0.toExact()).toNumber() : 0
+    const fee1Amt = infinityCLFees.feeAmount1 ? BN(infinityCLFees.feeAmount1.toExact()).toNumber() : 0
+    const lpFeesUSD = (fee0Amt > 0 && price0Usd != null ? BN(fee0Amt).times(price0Usd) : BN(0))
+      .plus(fee1Amt > 0 && price1Usd != null ? BN(fee1Amt).times(price1Usd) : BN(0))
+      .toNumber()
     const farmRewardsUSD = infinityCLEarnings.data?.rewardsUSD || 0
     const totalUSD = BN(lpFeesUSD).plus(farmRewardsUSD).toNumber()
     const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
     return { display }
-  }, [infinityCLFees, infinityCLEarnings.data])
+  }, [infinityCLFees, infinityCLEarnings.data, price0Usd, price1Usd])
 
   // Price range using CL pool data
   const priceRangeDisplay = useMemo(() => {

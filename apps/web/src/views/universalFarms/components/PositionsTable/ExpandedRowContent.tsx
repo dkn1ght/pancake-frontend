@@ -627,9 +627,9 @@ function usePositionFeeData({
     if (position.protocol === Protocol.InfinityCLAMM) {
       const fee0Amount = infinityCLFees.feeAmount0 ? safeBN(infinityCLFees.feeAmount0.toExact()) : 0
       const fee1Amount = infinityCLFees.feeAmount1 ? safeBN(infinityCLFees.feeAmount1.toExact()) : 0
-      const fee0USD = infinityCLFees.fiatValue0 ? safeBN(infinityCLFees.fiatValue0.toExact()) : 0
-      const fee1USD = infinityCLFees.fiatValue1 ? safeBN(infinityCLFees.fiatValue1.toExact()) : 0
-      const lpFeesUSD = infinityCLFees.totalFiatValue ? safeBN(infinityCLFees.totalFiatValue.toExact()) : 0
+      const fee0USD = fee0Amount && price0Usd != null ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+      const fee1USD = fee1Amount && price1Usd != null ? BN(fee1Amount).times(price1Usd).toNumber() : 0
+      const lpFeesUSD = BN(fee0USD).plus(fee1USD).toNumber()
 
       const rewardsAmount = infinityCLRewards.data?.rewardsAmount
       const farmRewardsAmount = rewardsAmount
