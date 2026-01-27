@@ -408,7 +408,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
                 </TokenRow>
               </FlexGap>
             </FlexGap>
-            {hasFarm && earningsDisplay && (earningsDisplay.farmRewardsAmount ?? 0) > 0 && (
+            {earningsDisplay && (earningsDisplay.farmRewardsAmount ?? 0) > 0 && (
               <FlexGap flexDirection="column" gap="4px">
                 <SectionLabel>{t('Farm Rewards')}</SectionLabel>
                 <FlexGap flexDirection="column" gap="4px">
