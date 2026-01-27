@@ -191,7 +191,9 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
   }, [aprData.numerator, aprData.denominator, pool])
   const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
-  const aprButton = pool ? <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position} /> : null
+  const aprButton = pool ? (
+    <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position} textProps={{ bold: true }} />
+  ) : null
 
   const actions = (
     <V3PositionActions

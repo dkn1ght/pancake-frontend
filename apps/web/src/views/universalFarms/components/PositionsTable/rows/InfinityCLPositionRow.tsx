@@ -194,7 +194,7 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
   const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
   const aprButton = infinityPool ? (
-    <InfinityCLPoolPositionAprButton pool={infinityPool} userPosition={position} />
+    <InfinityCLPoolPositionAprButton pool={infinityPool} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
   const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />

@@ -101,7 +101,11 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
   const hasFarm = useMemo(() => Boolean(isStaked) || farmApr > 0, [isStaked, farmApr])
 
   const aprButton = v2OrStablePool ? (
-    <V2PoolPositionAprButton pool={v2OrStablePool} userPosition={isV2 ? v2Position : stablePosition} />
+    <V2PoolPositionAprButton
+      pool={v2OrStablePool}
+      userPosition={isV2 ? v2Position : stablePosition}
+      textProps={{ bold: true }}
+    />
   ) : null
 
   const actions =
