@@ -2,7 +2,7 @@ import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
 import { UnifiedCurrency, Currency as SDKCurrency } from '@pancakeswap/sdk'
-import { Currency } from '@pancakeswap/swap-sdk-core'
+import { Currency, CurrencyAmount } from '@pancakeswap/swap-sdk-core'
 import { Pool } from '@pancakeswap/v3-sdk'
 import {
   AddIcon,
@@ -23,14 +23,10 @@ import { CurrencyLogo } from 'components/Logo'
 import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
 import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
-import dayjs from 'dayjs'
-import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
 import { $path } from 'next-typesafe-url'
 import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
 import { getPoolAddLiquidityLink } from 'utils/getPoolLink'
-import { useUnclaimedFarmRewardsUSDByPoolId, useUnclaimedFarmRewardsUSDByTokenId } from 'hooks/infinity/useFarmReward'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
-import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
 import { useMemo, useState } from 'react'
 import { useExtraInfinityPositionInfo, useExtraV3PositionInfo } from 'state/farmsV4/hooks'
 import {
@@ -46,22 +42,33 @@ import styled from 'styled-components'
 import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { BigNumber as BN } from 'bignumber.js'
-import { useV3CakeEarning } from 'views/universalFarms/hooks/useCakeEarning'
 import {
   useInfinityBinPositionApr,
   useInfinityCLPositionApr,
   useV2PositionApr,
   useV3PositionApr,
 } from 'views/universalFarms/hooks/usePositionAPR'
-import { useAccount } from 'wagmi'
 import { isSolana } from '@pancakeswap/chains'
-import { formatAmount as formatCurrencyAmount } from '@pancakeswap/utils/formatFractions'
+
+type EarningsBreakdown = {
+  fee0Amount?: number
+  fee1Amount?: number
+  fee0USD?: number
+  fee1USD?: number
+  farmRewardsAmount?: number
+  farmRewardsUSD?: number
+  rewardCurrency?: UnifiedCurrency
+}
 
 type ExpandedRowContentProps = {
   position: UnifiedPositionDetail
   pool?: PoolInfo | null
   currency0?: UnifiedCurrency
   currency1?: UnifiedCurrency
+  amount0?: CurrencyAmount<Currency> | undefined
+  amount1?: CurrencyAmount<Currency> | undefined
+  earnings?: { display: string } | null
+  earningsBreakdown?: EarningsBreakdown
   totalLiquidityUSD?: number
   lpApr?: number
   farmApr?: number
@@ -171,17 +178,15 @@ const ChartContainer = styled(Box)`
   height: 120px;
 `
 
-const safeBN = (value: string | number | undefined): number => {
-  if (value === undefined || value === null) return 0
-  const num = BN(value).toNumber()
-  return Number.isNaN(num) ? 0 : num
-}
-
 export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   position,
   pool,
   currency0: propCurrency0,
   currency1: propCurrency1,
+  amount0: propAmount0,
+  amount1: propAmount1,
+  earnings: propEarnings,
+  earningsBreakdown: propEarningsBreakdown,
   totalLiquidityUSD = 0,
   lpApr = 0,
   farmApr = 0,
@@ -193,12 +198,10 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 }) => {
   const { t } = useTranslation()
   const [inverted, setInverted] = useState(false)
-  const { address } = useAccount()
 
   const {
     chartData,
     chartLoading,
-    tokenAmounts,
     currency0: hookCurrency0,
     currency1: hookCurrency1,
     currentPrice,
@@ -217,15 +220,17 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   const { data: price0Usd } = useCurrencyUsdPrice(currency0)
   const { data: price1Usd } = useCurrencyUsdPrice(currency1)
 
-  const amount0Usd = useMemo(() => {
-    if (!tokenAmounts?.amount0 || !price0Usd) return 0
-    return BN(tokenAmounts.amount0).times(price0Usd).toNumber()
-  }, [tokenAmounts?.amount0, price0Usd])
-
-  const amount1Usd = useMemo(() => {
-    if (!tokenAmounts?.amount1 || !price1Usd) return 0
-    return BN(tokenAmounts.amount1).times(price1Usd).toNumber()
-  }, [tokenAmounts?.amount1, price1Usd])
+  const depositDisplay = useMemo(() => {
+    if (propAmount0 && propAmount1 && currency0 && currency1) {
+      return {
+        amount0Str: propAmount0.toSignificant(6),
+        amount1Str: propAmount1.toSignificant(6),
+        amount0Usd: price0Usd ? BN(propAmount0.toExact()).times(price0Usd).toNumber() : 0,
+        amount1Usd: price1Usd ? BN(propAmount1.toExact()).times(price1Usd).toNumber() : 0,
+      }
+    }
+    return null
+  }, [propAmount0, propAmount1, currency0, currency1, price0Usd, price1Usd])
 
   const showChart = useMemo(() => {
     return (
@@ -250,24 +255,27 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   // APR data (passed from parent)
   const hasFarm = ('isStaked' in position && position.isStaked) || (farmApr ?? 0) > 0
 
-  // Fee data
-  const feeData = usePositionFeeData({
-    position,
-    chainId,
-    poolId,
-    tokenId,
-    currency0,
-    currency1,
-    tickLower,
-    tickUpper,
-    v3Pool,
-    removed,
-    address,
-    price0Usd,
-    price1Usd,
-  })
+  const earningsDisplay = useMemo(() => {
+    if (propEarningsBreakdown) {
+      const total =
+        (propEarningsBreakdown.fee0USD ?? 0) +
+        (propEarningsBreakdown.fee1USD ?? 0) +
+        (propEarningsBreakdown.farmRewardsUSD ?? 0)
+      return {
+        header: propEarnings?.display ?? formatDollarAmount(total),
+        fee0Amount: propEarningsBreakdown.fee0Amount ?? 0,
+        fee1Amount: propEarningsBreakdown.fee1Amount ?? 0,
+        fee0USD: propEarningsBreakdown.fee0USD ?? 0,
+        fee1USD: propEarningsBreakdown.fee1USD ?? 0,
+        farmRewardsAmount: propEarningsBreakdown.farmRewardsAmount ?? 0,
+        farmRewardsUSD: propEarningsBreakdown.farmRewardsUSD ?? 0,
+        rewardCurrency: propEarningsBreakdown.rewardCurrency,
+      }
+    }
+    return null
+  }, [propEarningsBreakdown, propEarnings])
 
-  const totalEarnings = (feeData.lpFeesUSD ?? 0) + (feeData.farmRewardsUSD ?? 0)
+  const earningsHeaderText = earningsDisplay?.header ?? '-'
 
   const poolDetailUrl = useMemo(() => {
     if (!pool || !chainId) return undefined
@@ -353,24 +361,24 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
           <ColumnHeader>${totalLiquidityUSD.toFixed(2)}</ColumnHeader>
           <FlexGap flexDirection="column" gap="4px">
             <SectionLabel>{t('Deposit Ratio:')}</SectionLabel>
-            {tokenAmounts ? (
+            {depositDisplay ? (
               <FlexGap flexDirection="column" gap="4px">
                 <TokenRow>
                   {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {formatAmount(BN(tokenAmounts.amount0).toNumber())} {currency0?.symbol}
+                      {formatAmount(BN(depositDisplay.amount0Str).toNumber())} {currency0?.symbol}
                     </TokenValue>
-                    <TokenUsdValue>~{formatDollarAmount(amount0Usd)}</TokenUsdValue>
+                    <TokenUsdValue>~{formatDollarAmount(depositDisplay.amount0Usd)}</TokenUsdValue>
                   </FlexGap>
                 </TokenRow>
                 <TokenRow>
                   {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {formatAmount(BN(tokenAmounts.amount1).toNumber())} {currency1?.symbol}
+                      {formatAmount(BN(depositDisplay.amount1Str).toNumber())} {currency1?.symbol}
                     </TokenValue>
-                    <TokenUsdValue>~{formatDollarAmount(amount1Usd)}</TokenUsdValue>
+                    <TokenUsdValue>~{formatDollarAmount(depositDisplay.amount1Usd)}</TokenUsdValue>
                   </FlexGap>
                 </TokenRow>
               </FlexGap>
@@ -382,7 +390,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
         {/* Earnings Column */}
         <Column $hasBorder $minWidth="130px">
-          <ColumnHeader>{formatDollarAmount(totalEarnings)}</ColumnHeader>
+          <ColumnHeader>{earningsHeaderText}</ColumnHeader>
           <FlexGap flexDirection="column" gap="12px">
             <FlexGap flexDirection="column" gap="4px">
               <SectionLabel>{t('LP Fees')}</SectionLabel>
@@ -391,33 +399,36 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
                   {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {feeData.fee0Amount ? formatAmount(feeData.fee0Amount) : '0'} {currency0?.symbol}
+                      {earningsDisplay?.fee0Amount ? formatAmount(earningsDisplay.fee0Amount) : '0'} {currency0?.symbol}
                     </TokenValue>
-                    <TokenUsdValue>~{formatDollarAmount(feeData.fee0USD ?? 0)}</TokenUsdValue>
+                    <TokenUsdValue>~{formatDollarAmount(earningsDisplay?.fee0USD ?? 0)}</TokenUsdValue>
                   </FlexGap>
                 </TokenRow>
                 <TokenRow>
                   {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {feeData.fee1Amount ? formatAmount(feeData.fee1Amount) : '0'} {currency1?.symbol}
+                      {earningsDisplay?.fee1Amount ? formatAmount(earningsDisplay.fee1Amount) : '0'} {currency1?.symbol}
                     </TokenValue>
-                    <TokenUsdValue>~{formatDollarAmount(feeData.fee1USD ?? 0)}</TokenUsdValue>
+                    <TokenUsdValue>~{formatDollarAmount(earningsDisplay?.fee1USD ?? 0)}</TokenUsdValue>
                   </FlexGap>
                 </TokenRow>
               </FlexGap>
             </FlexGap>
-            {hasFarm && feeData.farmRewardsAmount !== undefined && feeData.farmRewardsAmount > 0 && (
+            {hasFarm && earningsDisplay && (earningsDisplay.farmRewardsAmount ?? 0) > 0 && (
               <FlexGap flexDirection="column" gap="4px">
                 <SectionLabel>{t('Farm Rewards')}</SectionLabel>
                 <FlexGap flexDirection="column" gap="4px">
                   <TokenRow>
-                    {feeData.rewardCurrency && <CurrencyLogo currency={feeData.rewardCurrency} size="16px" />}
+                    {earningsDisplay.rewardCurrency && (
+                      <CurrencyLogo currency={earningsDisplay.rewardCurrency} size="16px" />
+                    )}
                     <FlexGap flexDirection="column" gap="0px">
                       <TokenValue>
-                        {formatAmount(feeData.farmRewardsAmount)} {feeData.rewardCurrency?.symbol ?? 'CAKE'}
+                        {formatAmount(earningsDisplay.farmRewardsAmount)}{' '}
+                        {earningsDisplay.rewardCurrency?.symbol ?? 'CAKE'}
                       </TokenValue>
-                      <TokenUsdValue>~{formatDollarAmount(feeData.farmRewardsUSD ?? 0)}</TokenUsdValue>
+                      <TokenUsdValue>~{formatDollarAmount(earningsDisplay.farmRewardsUSD ?? 0)}</TokenUsdValue>
                     </FlexGap>
                   </TokenRow>
                 </FlexGap>
@@ -563,34 +574,12 @@ function useExpandedData(position: UnifiedPositionDetail) {
     return info.pool.token0Price.toSignificant(8)
   }, [infinityInfo, v3Info])
 
-  const tokenAmounts = useMemo(() => {
-    const amount0 = infinityInfo.amount0 || v3Info.position?.amount0
-    const amount1 = infinityInfo.amount1 || v3Info.position?.amount1
-
-    if (!amount0 || !amount1 || !currency0 || !currency1) return null
-
-    return {
-      token0Symbol: currency0.symbol,
-      token1Symbol: currency1.symbol,
-      amount0: amount0.toSignificant(6),
-      amount1: amount1.toSignificant(6),
-    }
-  }, [
-    infinityInfo.amount0,
-    infinityInfo.amount1,
-    v3Info.position?.amount0,
-    v3Info.position?.amount1,
-    currency0,
-    currency1,
-  ])
-
   const removed = infinityInfo.removed || v3Info.removed
 
   return {
     chartData: chartDataResult.data,
     chartLoading: chartDataResult.isLoading,
     chartError: chartDataResult.error,
-    tokenAmounts,
     currency0,
     currency1,
     currentPrice,
@@ -602,166 +591,4 @@ function useExpandedData(position: UnifiedPositionDetail) {
     v3Pool: v3Info.pool ?? undefined,
     removed,
   }
-}
-
-function usePositionFeeData({
-  position,
-  chainId,
-  poolId,
-  tokenId,
-  currency0,
-  currency1,
-  tickLower,
-  tickUpper,
-  v3Pool,
-  removed,
-  address,
-  price0Usd,
-  price1Usd,
-}: {
-  position: UnifiedPositionDetail
-  chainId: number
-  poolId?: `0x${string}`
-  tokenId?: bigint
-  currency0?: UnifiedCurrency
-  currency1?: UnifiedCurrency
-  tickLower?: number
-  tickUpper?: number
-  v3Pool?: Pool
-  removed?: boolean
-  address?: string
-  price0Usd?: number
-  price1Usd?: number
-}) {
-  // V3 LP fees
-  const [v3FeeValue0, v3FeeValue1] = useV3PositionFees(
-    position.protocol === Protocol.V3 ? v3Pool : undefined,
-    position.protocol === Protocol.V3 ? tokenId : undefined,
-    false,
-    position.protocol === Protocol.V3 && !removed,
-  )
-
-  // V3 CAKE earnings
-  const v3CakeEarnings = useV3CakeEarning(position.protocol === Protocol.V3 && tokenId ? [tokenId] : [], chainId)
-
-  // Infinity CL fees
-  const infinityCLFees = useFeesEarnedUSD({
-    currency0: position.protocol === Protocol.InfinityCLAMM ? (currency0 as Currency | undefined) : undefined,
-    currency1: position.protocol === Protocol.InfinityCLAMM ? (currency1 as Currency | undefined) : undefined,
-    tokenId: position.protocol === Protocol.InfinityCLAMM ? tokenId : undefined,
-    poolId: position.protocol === Protocol.InfinityCLAMM ? poolId : undefined,
-    tickLower: position.protocol === Protocol.InfinityCLAMM ? tickLower : undefined,
-    tickUpper: position.protocol === Protocol.InfinityCLAMM ? tickUpper : undefined,
-    enabled: position.protocol === Protocol.InfinityCLAMM && !removed,
-  })
-
-  // Infinity CL farm rewards
-  const infinityCLRewards = useUnclaimedFarmRewardsUSDByTokenId({
-    chainId: position.protocol === Protocol.InfinityCLAMM ? chainId : undefined,
-    tokenId: position.protocol === Protocol.InfinityCLAMM ? tokenId : undefined,
-    poolId: position.protocol === Protocol.InfinityCLAMM ? poolId : undefined,
-    address: address as `0x${string}` | undefined,
-    timestamp: dayjs().startOf('hour').unix(),
-  })
-
-  // Infinity BIN farm rewards
-  const infinityBinRewards = useUnclaimedFarmRewardsUSDByPoolId({
-    chainId: position.protocol === Protocol.InfinityBIN ? chainId : undefined,
-    poolId: position.protocol === Protocol.InfinityBIN ? poolId : undefined,
-    address: address as `0x${string}` | undefined,
-    timestamp: dayjs().startOf('hour').unix(),
-  })
-
-  return useMemo(() => {
-    if (position.protocol === Protocol.V3) {
-      const fee0Amount = v3FeeValue0 ? safeBN(formatCurrencyAmount(v3FeeValue0)) : 0
-      const fee1Amount = v3FeeValue1 ? safeBN(formatCurrencyAmount(v3FeeValue1)) : 0
-      const fee0USD = fee0Amount && price0Usd ? BN(fee0Amount).times(price0Usd).toNumber() : 0
-      const fee1USD = fee1Amount && price1Usd ? BN(fee1Amount).times(price1Usd).toNumber() : 0
-
-      return {
-        fee0Amount,
-        fee1Amount,
-        fee0USD,
-        fee1USD,
-        lpFeesUSD: BN(fee0USD).plus(fee1USD).toNumber(),
-        farmRewardsAmount: v3CakeEarnings.earningsAmount,
-        farmRewardsUSD: v3CakeEarnings.earningsBusd,
-        rewardCurrency: undefined,
-      }
-    }
-
-    if (position.protocol === Protocol.InfinityCLAMM) {
-      const fee0Amount = infinityCLFees.feeAmount0 ? safeBN(infinityCLFees.feeAmount0.toExact()) : 0
-      const fee1Amount = infinityCLFees.feeAmount1 ? safeBN(infinityCLFees.feeAmount1.toExact()) : 0
-      const fee0USD = fee0Amount && price0Usd != null ? BN(fee0Amount).times(price0Usd).toNumber() : 0
-      const fee1USD = fee1Amount && price1Usd != null ? BN(fee1Amount).times(price1Usd).toNumber() : 0
-      const lpFeesUSD = BN(fee0USD).plus(fee1USD).toNumber()
-
-      const rewardsAmount = infinityCLRewards.data?.rewardsAmount
-      const farmRewardsAmount = rewardsAmount
-        ? safeBN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
-        : 0
-
-      return {
-        fee0Amount,
-        fee1Amount,
-        fee0USD,
-        fee1USD,
-        lpFeesUSD,
-        farmRewardsAmount,
-        farmRewardsUSD: infinityCLRewards.data?.rewardsUSD ?? 0,
-        rewardCurrency: rewardsAmount?.currency,
-      }
-    }
-
-    if (position.protocol === Protocol.InfinityBIN) {
-      const rewardsAmount = infinityBinRewards.data?.rewardsAmount
-      const farmRewardsAmount = rewardsAmount
-        ? safeBN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
-        : 0
-
-      return {
-        fee0Amount: 0,
-        fee1Amount: 0,
-        fee0USD: 0,
-        fee1USD: 0,
-        lpFeesUSD: 0,
-        farmRewardsAmount,
-        farmRewardsUSD: infinityBinRewards.data?.rewardsUSD ?? 0,
-        rewardCurrency: rewardsAmount?.currency,
-      }
-    }
-
-    return {
-      fee0Amount: 0,
-      fee1Amount: 0,
-      fee0USD: 0,
-      fee1USD: 0,
-      lpFeesUSD: 0,
-      farmRewardsAmount: 0,
-      farmRewardsUSD: 0,
-      rewardCurrency: undefined,
-    }
-  }, [
-    position,
-    chainId,
-    poolId,
-    tokenId,
-    currency0,
-    currency1,
-    tickLower,
-    tickUpper,
-    v3Pool,
-    removed,
-    address,
-    price0Usd,
-    price1Usd,
-    v3FeeValue0,
-    v3FeeValue1,
-    v3CakeEarnings,
-    infinityCLFees,
-    infinityCLRewards.data,
-    infinityBinRewards.data,
-  ])
 }
