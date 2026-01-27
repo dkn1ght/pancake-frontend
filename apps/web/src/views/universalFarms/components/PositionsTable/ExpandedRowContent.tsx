@@ -451,25 +451,32 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
       <ActionButtonsContainer>
         {showViewDetails && poolDetailUrl && (
           <Button
-            variant="tertiary"
+            variant="primary60"
             scale="md"
             as={NextLinkFromReactRouter}
             to={poolDetailUrl}
             target="_blank"
             rel="noopener noreferrer"
-            endIcon={<OpenNewIcon width="18px" />}
+            endIcon={<OpenNewIcon width="18px" color="primary60" />}
           >
             {t('Full Page')}
           </Button>
         )}
         {showRemoveLiquidity && removeLiquidityUrl && (
-          <Button variant="tertiary" scale="md" as={NextLinkFromReactRouter} to={removeLiquidityUrl} width="48px" p="0">
-            <MinusIcon width="24px" color="primary" />
+          <Button
+            variant="primary60"
+            scale="md"
+            as={NextLinkFromReactRouter}
+            to={removeLiquidityUrl}
+            width="48px"
+            p="0"
+          >
+            <MinusIcon width="24px" color="primary60" />
           </Button>
         )}
         {showAddLiquidity && addLiquidityUrl && (
-          <Button variant="tertiary" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl} width="48px" p="0">
-            <AddIcon width="24px" color="primary" />
+          <Button variant="primary60" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl} width="48px" p="0">
+            <AddIcon width="24px" color="primary60" />
           </Button>
         )}
         {onHarvest && hasFarm && (
@@ -478,7 +485,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
           </Button>
         )}
         {showAddLiquidity && addLiquidityUrl && (
-          <Button variant="secondary" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl}>
+          <Button variant="primary60Outline" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl}>
             {t('Add position')}
           </Button>
         )}
