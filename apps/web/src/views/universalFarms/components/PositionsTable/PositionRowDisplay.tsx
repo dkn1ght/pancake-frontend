@@ -126,6 +126,10 @@ export interface PositionDisplayData {
   farmApr?: number
   totalApr?: number
   hasFarm?: boolean
+  /** For V2/Stable: fee value for FeeTier (e.g. 25 for 0.25%) */
+  feeTier?: number
+  /** For V2/Stable: denominator for FeeTier (e.g. 10000) */
+  feeTierBase?: number
 }
 
 // Props interface
@@ -174,6 +178,8 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
     farmApr,
     totalApr,
     hasFarm,
+    feeTier: dataFeeTier,
+    feeTierBase: dataFeeTierBase,
   } = data
 
   const showExpandable = !isMd && !removed
@@ -250,8 +256,8 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                 ) : (
                   <FeeTier
                     type={position.protocol}
-                    fee={'fee' in position ? position.fee : 0}
-                    denominator={'fee' in position ? 1_000_000 : undefined}
+                    fee={dataFeeTier ?? ('fee' in position ? position.fee : 0)}
+                    denominator={dataFeeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
                   />
                 )}
                 <MerklTag poolAddress={pool?.lpAddress} />

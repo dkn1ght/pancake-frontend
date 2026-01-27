@@ -8,10 +8,15 @@ import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { V2LPDetail, StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
 import { type PoolInfo, V2PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
+import { v2Fee } from 'views/PoolDetail/hooks/useStablePoolFee'
 import { V2PoolPositionAprButton } from '../../PoolAprButton'
 import { V2PositionActions } from '../../PositionActions/V2PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useV2PositionApr } from '../../../hooks/usePositionAPR'
+
+const V2_FEE_TIER_BASE = 10_000
+/** V2 fee 0.25% as value for FeeTier: 25 / 10000 * 100 = 0.25% */
+const V2_FEE_TIER = Number(v2Fee.multiply(100).toFixed(2))
 
 interface V2StablePositionRowProps {
   position: V2LPDetail | StableLPDetail
@@ -76,6 +81,12 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
 
   const v2OrStablePool = isV2OrStablePool(pool) ? pool : null
 
+  const feeTier = useMemo(() => {
+    if (isV2) return V2_FEE_TIER
+    return Number((stablePosition.pair as { stableTotalFee?: number }).stableTotalFee ?? 0) * V2_FEE_TIER_BASE
+  }, [isV2, stablePosition.pair])
+  const feeTierBase = V2_FEE_TIER_BASE
+
   // Calculate APR
   const aprData = useV2PositionApr(v2OrStablePool || ({} as PoolInfo), isV2 ? v2Position : stablePosition)
   const lpApr = useMemo(() => (v2OrStablePool ? aprData.lpApr || 0 : 0), [aprData.lpApr, v2OrStablePool])
@@ -134,6 +145,8 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     farmApr,
     totalApr,
     hasFarm,
+    feeTier,
+    feeTierBase,
   }
 
   return (

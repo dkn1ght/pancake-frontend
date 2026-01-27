@@ -29,6 +29,7 @@ import { InfinityPoolInfo, type PoolInfo, V2PoolInfo, StablePoolInfo } from 'sta
 import { isInfinityProtocol } from 'utils/protocols'
 import styled from 'styled-components'
 import { isSolana } from '@pancakeswap/chains'
+import { v2Fee } from 'views/PoolDetail/hooks/useStablePoolFee'
 import {
   InfinityCLPoolPositionAprButton,
   InfinityBinPoolPositionAprButton,
@@ -39,6 +40,9 @@ import {
 import { InfinityPositionActions } from '../PositionActions/InfinityPositionActions'
 import { V3PositionActions } from '../PositionActions/V3PositionActions'
 import { V2PositionActions } from '../PositionActions/V2PositionActions'
+
+const V2_FEE_TIER_BASE = 10_000
+const V2_FEE_TIER = Number(v2Fee.multiply(100).toFixed(2))
 
 type PositionListCardProps = {
   position: UnifiedPositionDetail
@@ -108,6 +112,8 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     link,
     hookData,
     chainId,
+    feeTier,
+    feeTierBase,
   } = usePositionData({
     position,
     poolLength,
@@ -164,8 +170,8 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
               ) : (
                 <FeeTier
                   type={position.protocol}
-                  fee={'fee' in position ? position.fee : 0}
-                  denominator={'fee' in position ? 1_000_000 : undefined}
+                  fee={feeTier ?? ('fee' in position ? position.fee : 0)}
+                  denominator={feeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
                 />
               )}
               {![Protocol.STABLE, Protocol.V2].includes(position.protocol) && (
@@ -450,6 +456,16 @@ function usePositionData({
     return null
   }, [position, allInfinityPositions, removed, outOfRange, chainId, pool, v2OrStablePool])
 
+  const feeTier = useMemo(() => {
+    if (position.protocol === Protocol.V2) return V2_FEE_TIER
+    if (position.protocol === Protocol.STABLE && 'pair' in position) {
+      return Number((position as StableLPDetail).pair.stableTotalFee ?? 0) * V2_FEE_TIER_BASE
+    }
+    return undefined
+  }, [position])
+  const feeTierBase =
+    position.protocol === Protocol.V2 || position.protocol === Protocol.STABLE ? V2_FEE_TIER_BASE : undefined
+
   return {
     currency0,
     currency1,
@@ -462,5 +478,7 @@ function usePositionData({
     link,
     hookData,
     chainId,
+    feeTier,
+    feeTierBase,
   }
 }
