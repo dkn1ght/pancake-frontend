@@ -89,6 +89,7 @@ export function getMidPrice({ path, pools }: Pick<Route, 'path' | 'pools'>) {
   let price: Price<Currency, Currency> | null = null
   const currencyIn = path[0]
   const currencyOut = path[path.length - 1]
+
   for (const pool of pools) {
     const input = path[i]
     const output = path[i + 1]

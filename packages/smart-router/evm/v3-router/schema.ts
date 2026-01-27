@@ -111,6 +111,8 @@ const zInfinityStablePool = z
     hooksRegistrationBitmap: zHooksRegistrationBitmap.optional(),
     reserve0: zCurrencyAmountOptional,
     reserve1: zCurrencyAmountOptional,
+    stableFee: zFee,
+    amplifier: z.number(),
   })
 
 export const zPools = z.array(

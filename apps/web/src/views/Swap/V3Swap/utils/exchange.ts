@@ -162,7 +162,10 @@ export function computeTradePriceBreakdown(trade?: TradeEssentialForPriceBreakdo
     )
 
     try {
-      const midPrice = SmartRouter.getMidPrice(route)
+      // NOTE: using convertedPools to getMidPrice for InfinityStablePool
+      // by mask it as StablePool
+      const midPrice = SmartRouter.getMidPrice({ ...route, pools: convertedPools })
+
       outputAmountWithoutPriceImpact = outputAmountWithoutPriceImpact.add(
         CurrencyAmount.fromRawAmount(
           trade.outputAmount.currency,
