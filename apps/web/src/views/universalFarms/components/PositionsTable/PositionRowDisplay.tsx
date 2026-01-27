@@ -67,8 +67,8 @@ const PoolCell = styled(Flex)`
   gap: 12px;
 `
 
-const PoolInfo = styled(Flex)`
-  flex-direction: column;
+const PoolLabelColumn = styled(Flex)`
+  flex-wrap: wrap;
   gap: 4px;
 `
 
@@ -238,7 +238,7 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                 withChainLogo
               />
             ) : null}
-            <PoolInfo>
+            <PoolLabelColumn>
               <FlexGap alignItems="center" gap="8px">
                 {currency0 && currency1 ? (
                   <>
@@ -275,7 +275,7 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                 <MerklTag poolAddress={pool?.lpAddress} />
                 <IncentraTag poolAddress={pool?.lpAddress} />
               </FlexGap>
-            </PoolInfo>
+            </PoolLabelColumn>
           </PoolCell>
         </Cell>
         <Cell align="left">
