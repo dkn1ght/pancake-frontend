@@ -93,7 +93,6 @@ const MainContent = styled(Flex)`
 const Column = styled(Box)<{ $hasBorder?: boolean; $flex?: string; $minWidth?: string }>`
   padding: 16px;
   border-right: ${({ $hasBorder, theme }) => ($hasBorder ? `1px solid ${theme.colors.cardBorder}` : 'none')};
-  border-radius: 16px;
   flex: ${({ $flex }) => $flex || 'none'};
   min-width: ${({ $minWidth }) => $minWidth || 'auto'};
 `
