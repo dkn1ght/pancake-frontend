@@ -130,6 +130,14 @@ export interface PositionDisplayData {
   feeTier?: number
   /** For V2/Stable: denominator for FeeTier (e.g. 10000) */
   feeTierBase?: number
+  /** Expanded row: navigate to pool detail */
+  onViewDetails?: () => void
+  /** Expanded row: add liquidity */
+  onAddLiquidity?: () => void
+  /** Expanded row: remove / decrease position */
+  onRemoveLiquidity?: () => void
+  /** Expanded row: harvest farm rewards (when hasFarm) */
+  onHarvest?: () => void
 }
 
 // Props interface
@@ -180,6 +188,10 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
     hasFarm,
     feeTier: dataFeeTier,
     feeTierBase: dataFeeTierBase,
+    onViewDetails,
+    onAddLiquidity,
+    onRemoveLiquidity,
+    onHarvest,
   } = data
 
   const showExpandable = !isMd && !removed
@@ -460,6 +472,10 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
               lpApr={lpApr ?? 0}
               farmApr={farmApr ?? 0}
               totalApr={totalApr ?? 0}
+              onViewDetails={onViewDetails}
+              onAddLiquidity={onAddLiquidity}
+              onRemoveLiquidity={onRemoveLiquidity}
+              onHarvest={onHarvest}
             />
           </ExpandedCell>
         </ExpandedRow>

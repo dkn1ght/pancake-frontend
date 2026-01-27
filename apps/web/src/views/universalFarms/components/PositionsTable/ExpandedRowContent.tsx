@@ -21,8 +21,13 @@ import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { displayApr } from '@pancakeswap/utils/displayApr'
 import { CurrencyLogo } from 'components/Logo'
 import { LiquidityDistributionChart, useLiquidityChartData } from 'components/LiquidityChart'
+import { CHAIN_QUERY_NAME } from 'config/chains'
+import { PERSIST_CHAIN_KEY } from 'config/constants'
 import dayjs from 'dayjs'
 import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
+import { $path } from 'next-typesafe-url'
+import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
+import { getPoolAddLiquidityLink } from 'utils/getPoolLink'
 import { useUnclaimedFarmRewardsUSDByPoolId, useUnclaimedFarmRewardsUSDByTokenId } from 'hooks/infinity/useFarmReward'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
@@ -36,7 +41,7 @@ import {
   StableLPDetail,
   V2LPDetail,
 } from 'state/farmsV4/state/accountPositions/type'
-import type { PoolInfo } from 'state/farmsV4/state/type'
+import type { InfinityPoolInfo, PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
 import styled from 'styled-components'
 import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
@@ -264,6 +269,53 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
   const totalEarnings = (feeData.lpFeesUSD ?? 0) + (feeData.farmRewardsUSD ?? 0)
 
+  const poolDetailUrl = useMemo(() => {
+    if (!pool || !chainId) return undefined
+    const id: string | undefined =
+      'stableSwapAddress' in pool && pool.stableSwapAddress
+        ? pool.stableSwapAddress
+        : pool.lpAddress ?? ('poolId' in pool ? (pool as { poolId?: string }).poolId : undefined)
+    if (!id) return undefined
+    return `/liquidity/pool/${CHAIN_QUERY_NAME[chainId]}/${id}?${PERSIST_CHAIN_KEY}=1`
+  }, [pool, chainId])
+
+  const addLiquidityUrl = useMemo(() => {
+    if (!pool || !('token0' in pool && pool.token0)) return undefined
+    try {
+      return getPoolAddLiquidityLink(pool as PoolInfo)
+    } catch {
+      return undefined
+    }
+  }, [pool])
+
+  const removeLiquidityUrl = useMemo(() => {
+    if (!chainId) return undefined
+    if (position.protocol === Protocol.InfinityCLAMM && tokenId != null) {
+      return $path({
+        route: '/liquidity/position/[[...positionId]]',
+        routeParams: { positionId: [Protocol.InfinityCLAMM, Number(tokenId), 'decrease'] },
+        // @ts-ignore
+        searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
+      })
+    }
+    if (position.protocol === Protocol.InfinityBIN && poolId) {
+      return $path({
+        route: '/liquidity/position/[[...positionId]]',
+        routeParams: { positionId: [Protocol.InfinityBIN, poolId, 'decrease'] },
+        // @ts-ignore
+        searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
+      })
+    }
+    if (position.protocol === Protocol.V3 && tokenId != null) {
+      return `/remove/${tokenId.toString()}?chain=${CHAIN_QUERY_NAME[chainId]}&${PERSIST_CHAIN_KEY}=1`
+    }
+    return undefined
+  }, [chainId, position.protocol, tokenId, poolId])
+
+  const showViewDetails = Boolean(onViewDetails ?? poolDetailUrl)
+  const showAddLiquidity = Boolean(onAddLiquidity ?? addLiquidityUrl)
+  const showRemoveLiquidity = Boolean(onRemoveLiquidity ?? removeLiquidityUrl)
+
   return (
     <Container>
       <MainContent>
@@ -397,18 +449,26 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
       {/* Action Buttons */}
       <ActionButtonsContainer>
-        {onViewDetails && (
-          <Button variant="tertiary" scale="md" onClick={onViewDetails} endIcon={<OpenNewIcon width="18px" />}>
+        {showViewDetails && poolDetailUrl && (
+          <Button
+            variant="tertiary"
+            scale="md"
+            as={NextLinkFromReactRouter}
+            to={poolDetailUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            endIcon={<OpenNewIcon width="18px" />}
+          >
             {t('Full Page')}
           </Button>
         )}
-        {onRemoveLiquidity && (
-          <Button variant="tertiary" scale="md" onClick={onRemoveLiquidity} width="48px" p="0">
+        {showRemoveLiquidity && removeLiquidityUrl && (
+          <Button variant="tertiary" scale="md" as={NextLinkFromReactRouter} to={removeLiquidityUrl} width="48px" p="0">
             <MinusIcon width="24px" color="primary" />
           </Button>
         )}
-        {onAddLiquidity && (
-          <Button variant="tertiary" scale="md" onClick={onAddLiquidity} width="48px" p="0">
+        {showAddLiquidity && addLiquidityUrl && (
+          <Button variant="tertiary" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl} width="48px" p="0">
             <AddIcon width="24px" color="primary" />
           </Button>
         )}
@@ -417,8 +477,8 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
             {t('Harvest')}
           </Button>
         )}
-        {onAddLiquidity && (
-          <Button variant="secondary" scale="md" onClick={onAddLiquidity}>
+        {showAddLiquidity && addLiquidityUrl && (
+          <Button variant="secondary" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl}>
             {t('Add position')}
           </Button>
         )}
