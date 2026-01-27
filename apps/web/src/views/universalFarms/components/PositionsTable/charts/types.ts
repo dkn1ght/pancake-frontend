@@ -6,8 +6,8 @@ import type { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions
 
 export type { LiquidityChartData } from 'components/LiquidityChart'
 
-export const CHART_HEIGHT = 120
-export const CHART_WIDTH = 600
+export const CHART_HEIGHT = 200
+export const CHART_WIDTH = '100%'
 
 /** Props passed to the protocol-agnostic chart router */
 export type PositionChartByProtocolProps = {
@@ -24,6 +24,9 @@ export type V3PositionChartProps = {
   currency0: Currency | undefined
   currency1: Currency | undefined
   feeAmount: FeeAmount | undefined
+  tickLower?: number
+  tickUpper?: number
+  tickCurrent?: number
 }
 
 /** Props for Infinity CL liquidity distribution chart. Same inputs as Add Liquidity Infinity CL. */
@@ -32,6 +35,10 @@ export type InfinityCLPositionChartProps = {
   chainId: number | undefined
   baseCurrency: Currency | undefined
   quoteCurrency: Currency | undefined
+  tickLower?: number
+  tickUpper?: number
+  tickCurrent?: number
+  tickSpacing?: number
 }
 
 /** Props for Infinity Bin liquidity distribution chart. Same inputs as Add Liquidity Infinity Bin. */
@@ -40,4 +47,8 @@ export type InfinityBinPositionChartProps = {
   chainId: number | undefined
   baseCurrency: Currency | undefined
   quoteCurrency: Currency | undefined
+  tickLower?: number
+  tickUpper?: number
+  tickCurrent?: number
+  tickSpacing?: number
 }

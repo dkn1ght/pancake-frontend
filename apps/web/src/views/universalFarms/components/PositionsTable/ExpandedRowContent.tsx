@@ -333,7 +333,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
             />
           )}
 
-          <FlexGap flexDirection="column" gap="0px" mt="8px">
+          <FlexGap flexDirection="column" gap="0px" mt="16px">
             <CurrentPriceLabel>{t('Current Price')}</CurrentPriceLabel>
             <Flex alignItems="center">
               <CurrentPriceValue>{displayCurrentPrice}</CurrentPriceValue>
