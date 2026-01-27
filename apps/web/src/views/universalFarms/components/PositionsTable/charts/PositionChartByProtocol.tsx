@@ -1,13 +1,51 @@
 import { Protocol } from '@pancakeswap/farms'
+import { isSolana } from '@pancakeswap/chains'
+import { FeeAmount } from '@pancakeswap/v3-sdk'
+import type { Currency } from '@pancakeswap/swap-sdk-core'
 import type {
   PositionDetail,
   InfinityCLPositionDetail,
   InfinityBinPositionDetail,
+  SolanaV3PositionDetail,
 } from 'state/farmsV4/state/accountPositions/type'
+import { useSolanaV3Pool } from 'state/pools/solana'
 import type { PositionChartByProtocolProps } from './types'
 import { InfinityBinPositionChart } from './InfinityBinPositionChart'
 import { InfinityCLPositionChart } from './InfinityCLPositionChart'
 import { V3PositionChart } from './V3PositionChart'
+import { SolanaV3PositionChart } from './SolanaV3PositionChart'
+
+/**
+ * Wrapper for SolanaV3PositionChart that fetches pool info from position data.
+ */
+function SolanaV3PositionChartWrapper({
+  position,
+  currency0,
+  currency1,
+}: {
+  position: SolanaV3PositionDetail
+  currency0?: Currency
+  currency1?: Currency
+}) {
+  const poolInfo = useSolanaV3Pool(position.poolId.toBase58()) ?? undefined
+
+  // Map Solana feeRate to FeeAmount enum
+  // Raydium uses 10000 as base, so feeRate of 25 = 0.25% = FeeAmount.LOWEST
+  const feeAmount = poolInfo?.feeRate
+    ? ((poolInfo.feeRate * 100) as FeeAmount) // Convert from basis points (0.25% = 25) to FeeAmount (2500)
+    : undefined
+
+  return (
+    <SolanaV3PositionChart
+      currency0={currency0 as Parameters<typeof SolanaV3PositionChart>[0]['currency0']}
+      currency1={currency1 as Parameters<typeof SolanaV3PositionChart>[0]['currency1']}
+      feeAmount={feeAmount}
+      tickLower={position.tickLower}
+      tickUpper={position.tickUpper}
+      poolInfo={poolInfo}
+    />
+  )
+}
 
 /**
  * Renders the liquidity distribution chart for the current position's protocol.
@@ -22,6 +60,12 @@ export function PositionChartByProtocol({
   poolId,
 }: PositionChartByProtocolProps) {
   if (protocol === Protocol.V3) {
+    // Handle Solana V3 positions with Solana-specific chart
+    if (isSolana(chainId)) {
+      const p = position as SolanaV3PositionDetail
+      return <SolanaV3PositionChartWrapper position={p} currency0={currency0} currency1={currency1} />
+    }
+    // EVM V3 positions
     const p = position as PositionDetail
     return (
       <V3PositionChart

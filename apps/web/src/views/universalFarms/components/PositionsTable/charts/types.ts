@@ -2,7 +2,8 @@ import type { Protocol } from '@pancakeswap/farms'
 import type { Currency } from '@pancakeswap/swap-sdk-core'
 import type { FeeAmount } from '@pancakeswap/v3-sdk'
 import type { Address } from 'viem'
-import type { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
+import type { UnifiedPositionDetail, SolanaV3PositionDetail } from 'state/farmsV4/state/accountPositions/type'
+import type { SolanaV3Pool } from 'state/pools/solana'
 
 export type { LiquidityChartData } from 'components/LiquidityChart'
 
@@ -27,6 +28,16 @@ export type V3PositionChartProps = {
   tickLower?: number
   tickUpper?: number
   tickCurrent?: number
+}
+
+/** Props for Solana V3 liquidity distribution chart. */
+export type SolanaV3PositionChartProps = {
+  currency0: Currency | undefined
+  currency1: Currency | undefined
+  feeAmount: FeeAmount | undefined
+  tickLower?: number
+  tickUpper?: number
+  poolInfo?: SolanaV3Pool
 }
 
 /** Props for Infinity CL liquidity distribution chart. Same inputs as Add Liquidity Infinity CL. */

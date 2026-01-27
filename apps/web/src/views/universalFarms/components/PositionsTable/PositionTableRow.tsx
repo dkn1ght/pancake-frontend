@@ -7,11 +7,13 @@ import {
   PositionDetail,
   InfinityBinPositionDetail,
   InfinityCLPositionDetail,
+  SolanaV3PositionDetail,
 } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityBinPositionRow } from './rows/InfinityBinPositionRow'
 import { InfinityCLPositionRow } from './rows/InfinityCLPositionRow'
 import { V3PositionRow } from './rows/V3PositionRow'
 import { V2StablePositionRow } from './rows/V2StablePositionRow'
+import { SolanaV3PositionRow } from './rows/SolanaV3PositionRow'
 
 type PositionTableRowProps = {
   position: UnifiedPositionDetail
@@ -58,9 +60,9 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, al
       )
 
     case Protocol.V3:
-      // Solana V3 positions are not supported yet
+      // Route Solana V3 positions to the Solana-specific row component
       if (isSolana(chainId)) {
-        return null
+        return <SolanaV3PositionRow position={position as SolanaV3PositionDetail} chainId={chainId} />
       }
       return <V3PositionRow position={position as PositionDetail} chainId={chainId} />
 
