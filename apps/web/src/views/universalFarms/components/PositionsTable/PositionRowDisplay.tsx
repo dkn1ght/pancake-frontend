@@ -247,7 +247,7 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                     </Text>
                     {'tokenId' in position && position.tokenId && (
                       <Text color="textSubtle" fontSize="12px">
-                        #{position.tokenId.toString()}
+                        (#{position.tokenId.toString()})
                       </Text>
                     )}
                   </>
