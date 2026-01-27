@@ -54,7 +54,7 @@ export function convertInfinityStablePoolToStablePool(pool: InfinityStablePool):
     address: pool.hooks,
     balances: [balance0, balance1],
     amplifier: BigInt(pool.amplifier ?? 0),
-    fee: new Percent(BigInt(pool.fee ?? 0), 10_000n),
+    fee: new Percent(BigInt(pool.stableFee ?? 0), 10_000n),
   }
 }
 
@@ -145,9 +145,12 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
       type: PoolType.InfinityStable,
       currency0,
       currency1,
-      // TODO: need to compatiable with stable fee and infinity fee
-      // it's risky to treat stable fee as infinity fee
-      fee: fee ? Number(fee.toString()) : DEFAULT_INFINITY_STABLE_POOL,
+      // NOTE: fee must be DEFAULT_INFINITY_STABLE_POOL
+      // so PoolId can be generated correctly for Infinity Quoter
+      fee: DEFAULT_INFINITY_STABLE_POOL,
+      // NOTE: using stableFee for display in UI
+      stableFee: fee ? Number(fee.toString()) : DEFAULT_INFINITY_STABLE_POOL,
+      // fee: fee ? Number(fee.toString()) : DEFAULT_INFINITY_STABLE_POOL,
       protocolFee: DEFAULT_INFINITY_STABLE_POOL,
       // using hook balances (Stable ABI) as reserve0 (V4 ABI)
       reserve0: CurrencyAmount.fromRawAmount(currency0, balance0.toString()),
