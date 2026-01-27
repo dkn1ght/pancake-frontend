@@ -17,7 +17,7 @@ export type PositionChartByProtocolProps = {
   currency0?: Currency
   currency1?: Currency
   chainId: number
-  poolId?: Address
+  poolId?: Address | string // Address for EVM chains, string for Solana
 }
 
 /** Props for V3 liquidity distribution chart. Same inputs as Add Liquidity V3 density chart. */
