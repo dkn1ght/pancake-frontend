@@ -17,7 +17,6 @@ export const StablePositionItem = memo(
         stableSwapAddress,
         lpAddress,
         stableTotalFee,
-        fee,
       },
       nativeDeposited0,
       nativeDeposited1,
@@ -53,8 +52,6 @@ export const StablePositionItem = memo(
         (!poolLength || !pool?.pid || pool.pid <= poolLength),
       [pool?.pid, poolLength, bCakeWrapperAddress, startTimestamp, endTimestamp],
     )
-
-    console.log('StablePositionItem stableTotalFee', stableTotalFee)
 
     return (
       <>
@@ -93,7 +90,7 @@ export const StablePositionItem = memo(
           <PositionItem
             chainId={chainId}
             pool={pool}
-            link={`/stable/${lpAddress}`}
+            link={`/${data.protocol === Protocol.InfinitySTABLE ? 'infinityStable' : 'stable'}/${lpAddress}`}
             totalPriceUSD={farmingTotalPriceUSD}
             currency0={token0}
             currency1={token1}

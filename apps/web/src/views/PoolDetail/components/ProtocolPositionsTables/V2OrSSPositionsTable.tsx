@@ -12,7 +12,7 @@ import router from 'next/router'
 import { useCallback, useMemo } from 'react'
 import { useAccountPositionDetailByPool } from 'state/farmsV4/hooks'
 import { StableLPDetail, V2LPDetail } from 'state/farmsV4/state/accountPositions/type'
-import { StablePoolInfo, V2PoolInfo } from 'state/farmsV4/state/type'
+import { InfinityStablePoolInfo, StablePoolInfo, V2PoolInfo } from 'state/farmsV4/state/type'
 import { useChainIdByQuery } from 'state/info/hooks'
 import { Tooltips } from 'components/Tooltips'
 import {
@@ -40,7 +40,7 @@ interface V2PositionsTableProps {
 
 // Component that only renders when position data exists
 const V2PositionWithApr: React.FC<{
-  poolInfo: V2PoolInfo | StablePoolInfo
+  poolInfo: V2PoolInfo | StablePoolInfo | InfinityStablePoolInfo
   v2OrStableData: V2LPDetail | StableLPDetail
   harvestAllButton?: React.ReactNode
 }> = ({ poolInfo, v2OrStableData, harvestAllButton }) => {
@@ -156,7 +156,8 @@ const V2PositionWithApr: React.FC<{
     // Construct URLs for V2/Stable actions
     const token0Address = poolInfo.token0?.wrapped.address
     const token1Address = poolInfo.token1?.wrapped.address
-    const baseUrl = poolInfo.protocol === 'v2' ? '/v2' : '/stable'
+    const baseUrl =
+      poolInfo.protocol === Protocol.InfinitySTABLE ? '/infinityStable' : poolInfo.protocol === 'v2' ? '/v2' : '/stable'
     const chainPersistQuery = `chain=${CHAIN_QUERY_NAME[poolInfo.chainId]}&${[PERSIST_CHAIN_KEY]}=1`
 
     const addLiquidityUrl = `${baseUrl}/add/${token0Address}/${token1Address}?increase=1&${chainPersistQuery}`
