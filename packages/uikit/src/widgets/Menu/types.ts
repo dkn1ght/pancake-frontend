@@ -18,6 +18,7 @@ export interface NavProps {
   homeLink?: string;
   subLinks?: Array<SubMenuItemsType>;
   footerLinks: Array<FooterLinkType>;
+  showFooter?: boolean;
   activeItem?: string;
   activeSubItem?: string;
   activeSubItemChildItem?: string;

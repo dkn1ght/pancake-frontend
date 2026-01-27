@@ -44,6 +44,7 @@ const Menu = (props) => {
   const { pathname } = useRouter()
   const perpUrl = usePerpUrl({ chainId, isDark, languageCode: currentLanguage.code })
   const [perpConfirmed] = useUserNotUsCitizenAcknowledgement(IdType.PERPETUALS)
+  const isCakepadBaseRoute = pathname.startsWith('/cakepad-base')
 
   const [onPerpConfirmModalPresent] = useModal(
     <USCitizenConfirmModal title={t('PancakeSwap Perpetuals')} id={IdType.PERPETUALS} href={perpUrl} />,
@@ -116,6 +117,7 @@ const Menu = (props) => {
           : activeSubMenuItem?.items ?? activeMenuItem?.items)
       }
       footerLinks={getFooterLinks}
+      showFooter={!isCakepadBaseRoute}
       activeItem={activeMenuItem?.href}
       activeSubItem={activeSubMenuItem?.href}
       activeSubItemChildItem={activeSubChildMenuItem?.href}
