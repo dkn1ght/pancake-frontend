@@ -1,4 +1,3 @@
-import { isSolana } from '@pancakeswap/chains'
 import { HOOK_CATEGORY, findHook } from '@pancakeswap/infinity-sdk'
 import { OrderType } from '@pancakeswap/price-api-sdk'
 import {
@@ -127,7 +126,7 @@ export function computeTradePriceBreakdown(trade?: TradeEssentialForPriceBreakdo
         if (SmartRouter.isV2Pool(pool)) {
           return currentFee.multiply(INPUT_FRACTION_AFTER_FEE)
         }
-        if (SmartRouter.isStablePool(pool)) {
+        if (SmartRouter.isStablePool(pool) || SmartRouter.isInfinityStablePool(pool)) {
           return currentFee.multiply(ONE_HUNDRED_PERCENT.subtract(pool.fee))
         }
         if (SmartRouter.isV3Pool(pool)) {
@@ -148,6 +147,7 @@ export function computeTradePriceBreakdown(trade?: TradeEssentialForPriceBreakdo
         return currentFee
       }, ONE_HUNDRED_PERCENT),
     )
+
     // Not accurate since for stable swap, the lp fee is deducted on the output side
     feePercent = feePercent.add(
       routeFeePercent.multiply(Percent.toPercent(parseNumberToFraction(percent / 100) || new Fraction(0))),

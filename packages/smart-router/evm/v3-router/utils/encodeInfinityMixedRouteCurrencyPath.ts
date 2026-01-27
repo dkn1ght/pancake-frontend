@@ -34,7 +34,6 @@ function getPoolCurrencies(pool: Pool) {
  * @returns the encoded path keys
  */
 export function encodeInfinityMixedRouteCurrencyPath(route: BaseRoute): Address[] {
-  console.log('encodeInfinityMixedRouteCurrencyPath route', route)
   const { pools } = route
   const currencyStart = route.path[0]
   const pathStart = getMatchedCurrency(currencyStart, getPoolCurrencies(pools[0]))
@@ -56,8 +55,6 @@ export function encodeInfinityMixedRouteCurrencyPath(route: BaseRoute): Address[
     },
     { baseCurrency: pathStart, path: [getCurrencyAddress(pathStart)] },
   )
-
-  console.log('encodeInfinityMixedRouteCurrencyPath path', path)
 
   return path
 }

@@ -35,7 +35,7 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
       gasLimit,
     })
     const worker = await get(globalWorkerAtom)
-    console.log('[worker] bestAMMTradeFromQuoterWorker2Atom', option, worker)
+
     if (!worker) {
       throw new Error('Quote worker not initialized')
     }
@@ -83,8 +83,6 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
         const candidatePools = await fetchCandidatePoolsLite(poolQuery, poolOptions)
         perf.tracker.track('pool_success')
 
-        console.log('calling filterPools')
-
         const filtered = filterPools(candidatePools)
 
         const quoteCurrencyUsdPrice = await get(currencyUSDPriceAtom(currency))
@@ -92,8 +90,6 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
         const nativeCurrencyUsdPrice = await get(currencyUSDPriceAtom(nativeCurrency))
 
         const serializedPools = filtered.map(SmartRouter.Transformer.serializePool)
-
-        console.log('bestAMMTradeFromQuoterWorker2Atom serializedPools', serializedPools)
 
         const gasPriceWei = await get(gasPriceWeiAtom(currency?.chainId))
         const quoterConfig = (quoteProvider as ReturnType<typeof SmartRouter.createQuoteProvider>)?.getConfig?.()
@@ -115,8 +111,6 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
           nativeCurrencyUsdPrice,
           signal: controller.signal,
         })
-
-        console.log('bestAMMTradeFromQuoterWorker2Atom result', result)
 
         const parsed = SmartRouter.Transformer.parseTrade(currency.chainId, result as any) as any as
           | InfinityRouter.InfinityTradeWithoutGraph<TradeType>
@@ -142,7 +136,6 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
     try {
       return await query()
     } catch (ex) {
-      console.log('bestAMMTradeFromQuoterWorker2Atom error', ex)
       perf.tracker.fail(ex)
       controller.abort()
       throw ex

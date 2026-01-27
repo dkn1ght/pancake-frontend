@@ -144,6 +144,8 @@ export const SVMTradingFee = memo(
 )
 
 export const TradingFee: React.FC<TradingFeeProps> = memo(({ order, loaded }) => {
+  console.log('TradingFee', order)
+
   const { t } = useTranslation()
   const slippageAdjustedAmounts = useSlippageAdjustedAmounts(order)
 

@@ -34,7 +34,6 @@ const infinityRouteParamsAbi = [
 ] as const
 
 export function encodeInfinityMixedRouteParams(route: BaseRoute): Hex[] {
-  console.log('encodeInfinityMixedRouteParams route', route)
   return route.pools.map((p) => {
     if (isV2Pool(p) || isStablePool(p)) {
       return '0x'
@@ -55,8 +54,6 @@ export function encodeInfinityMixedRouteParams(route: BaseRoute): Hex[] {
             p.hooksRegistrationBitmap !== undefined ? decodeHooksRegistration(p.hooksRegistrationBitmap) : undefined,
         },
       }
-
-      console.log('encodeInfinityMixedRouteParams poolKey', poolKey)
 
       return encodeAbiParameters(infinityRouteParamsAbi, [
         {
