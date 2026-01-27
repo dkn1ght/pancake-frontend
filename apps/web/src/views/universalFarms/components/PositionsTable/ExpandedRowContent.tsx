@@ -40,6 +40,7 @@ import type { PoolInfo } from 'state/farmsV4/state/type'
 import styled from 'styled-components'
 import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import { BigNumber as BN } from 'bignumber.js'
 import { useV3CakeEarning } from 'views/universalFarms/hooks/useCakeEarning'
 import {
   useInfinityBinPositionApr,
@@ -165,10 +166,10 @@ const ChartContainer = styled(Box)`
   height: 120px;
 `
 
-const safeParseFloat = (value: string | number | undefined): number => {
+const safeBN = (value: string | number | undefined): number => {
   if (value === undefined || value === null) return 0
-  const parsed = typeof value === 'string' ? parseFloat(value) : value
-  return Number.isNaN(parsed) ? 0 : parsed
+  const num = BN(value).toNumber()
+  return Number.isNaN(num) ? 0 : num
 }
 
 export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
@@ -213,12 +214,12 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
   const amount0Usd = useMemo(() => {
     if (!tokenAmounts?.amount0 || !price0Usd) return 0
-    return parseFloat(tokenAmounts.amount0) * price0Usd
+    return BN(tokenAmounts.amount0).times(price0Usd).toNumber()
   }, [tokenAmounts?.amount0, price0Usd])
 
   const amount1Usd = useMemo(() => {
     if (!tokenAmounts?.amount1 || !price1Usd) return 0
-    return parseFloat(tokenAmounts.amount1) * price1Usd
+    return BN(tokenAmounts.amount1).times(price1Usd).toNumber()
   }, [tokenAmounts?.amount1, price1Usd])
 
   const showChart = useMemo(() => {
@@ -236,7 +237,8 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
   const displayCurrentPrice = useMemo(() => {
     if (!currentPrice) return '-'
-    const price = inverted && parseFloat(currentPrice) > 0 ? 1 / parseFloat(currentPrice) : parseFloat(currentPrice)
+    const priceNum = BN(currentPrice).toNumber()
+    const price = inverted && priceNum > 0 ? BN(1).div(priceNum).toNumber() : priceNum
     return formatNumber(price, { maxDecimalDisplayDigits: 6 })
   }, [currentPrice, inverted])
 
@@ -305,7 +307,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
                   {currency0 && <CurrencyLogo currency={currency0} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {formatAmount(parseFloat(tokenAmounts.amount0))} {currency0?.symbol}
+                      {formatAmount(BN(tokenAmounts.amount0).toNumber())} {currency0?.symbol}
                     </TokenValue>
                     <TokenUsdValue>~{formatDollarAmount(amount0Usd)}</TokenUsdValue>
                   </FlexGap>
@@ -314,7 +316,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
                   {currency1 && <CurrencyLogo currency={currency1} size="16px" />}
                   <FlexGap flexDirection="column" gap="0px">
                     <TokenValue>
-                      {formatAmount(parseFloat(tokenAmounts.amount1))} {currency1?.symbol}
+                      {formatAmount(BN(tokenAmounts.amount1).toNumber())} {currency1?.symbol}
                     </TokenValue>
                     <TokenUsdValue>~{formatDollarAmount(amount1Usd)}</TokenUsdValue>
                   </FlexGap>
@@ -605,17 +607,17 @@ function usePositionFeeData({
 
   return useMemo(() => {
     if (position.protocol === Protocol.V3) {
-      const fee0Amount = v3FeeValue0 ? safeParseFloat(formatCurrencyAmount(v3FeeValue0)) : 0
-      const fee1Amount = v3FeeValue1 ? safeParseFloat(formatCurrencyAmount(v3FeeValue1)) : 0
-      const fee0USD = fee0Amount && price0Usd ? fee0Amount * price0Usd : 0
-      const fee1USD = fee1Amount && price1Usd ? fee1Amount * price1Usd : 0
+      const fee0Amount = v3FeeValue0 ? safeBN(formatCurrencyAmount(v3FeeValue0)) : 0
+      const fee1Amount = v3FeeValue1 ? safeBN(formatCurrencyAmount(v3FeeValue1)) : 0
+      const fee0USD = fee0Amount && price0Usd ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+      const fee1USD = fee1Amount && price1Usd ? BN(fee1Amount).times(price1Usd).toNumber() : 0
 
       return {
         fee0Amount,
         fee1Amount,
         fee0USD,
         fee1USD,
-        lpFeesUSD: fee0USD + fee1USD,
+        lpFeesUSD: BN(fee0USD).plus(fee1USD).toNumber(),
         farmRewardsAmount: v3CakeEarnings.earningsAmount,
         farmRewardsUSD: v3CakeEarnings.earningsBusd,
         rewardCurrency: undefined,
@@ -623,15 +625,15 @@ function usePositionFeeData({
     }
 
     if (position.protocol === Protocol.InfinityCLAMM) {
-      const fee0Amount = infinityCLFees.feeAmount0 ? safeParseFloat(infinityCLFees.feeAmount0.toExact()) : 0
-      const fee1Amount = infinityCLFees.feeAmount1 ? safeParseFloat(infinityCLFees.feeAmount1.toExact()) : 0
-      const fee0USD = infinityCLFees.fiatValue0 ? safeParseFloat(infinityCLFees.fiatValue0.toExact()) : 0
-      const fee1USD = infinityCLFees.fiatValue1 ? safeParseFloat(infinityCLFees.fiatValue1.toExact()) : 0
-      const lpFeesUSD = infinityCLFees.totalFiatValue ? safeParseFloat(infinityCLFees.totalFiatValue.toExact()) : 0
+      const fee0Amount = infinityCLFees.feeAmount0 ? safeBN(infinityCLFees.feeAmount0.toExact()) : 0
+      const fee1Amount = infinityCLFees.feeAmount1 ? safeBN(infinityCLFees.feeAmount1.toExact()) : 0
+      const fee0USD = infinityCLFees.fiatValue0 ? safeBN(infinityCLFees.fiatValue0.toExact()) : 0
+      const fee1USD = infinityCLFees.fiatValue1 ? safeBN(infinityCLFees.fiatValue1.toExact()) : 0
+      const lpFeesUSD = infinityCLFees.totalFiatValue ? safeBN(infinityCLFees.totalFiatValue.toExact()) : 0
 
       const rewardsAmount = infinityCLRewards.data?.rewardsAmount
       const farmRewardsAmount = rewardsAmount
-        ? safeParseFloat(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
+        ? safeBN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
         : 0
 
       return {
@@ -649,7 +651,7 @@ function usePositionFeeData({
     if (position.protocol === Protocol.InfinityBIN) {
       const rewardsAmount = infinityBinRewards.data?.rewardsAmount
       const farmRewardsAmount = rewardsAmount
-        ? safeParseFloat(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
+        ? safeBN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18)))
         : 0
 
       return {
@@ -675,11 +677,21 @@ function usePositionFeeData({
       rewardCurrency: undefined,
     }
   }, [
-    position.protocol,
-    v3FeeValue0,
-    v3FeeValue1,
+    position,
+    chainId,
+    poolId,
+    tokenId,
+    currency0,
+    currency1,
+    tickLower,
+    tickUpper,
+    v3Pool,
+    removed,
+    address,
     price0Usd,
     price1Usd,
+    v3FeeValue0,
+    v3FeeValue1,
     v3CakeEarnings,
     infinityCLFees,
     infinityCLRewards.data,

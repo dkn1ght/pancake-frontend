@@ -3,18 +3,19 @@ import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { useExtraInfinityPositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
 import { useUnclaimedFarmRewardsUSDByTokenId } from 'hooks/infinity/useFarmReward'
+import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
 import { useHookByPoolId } from 'hooks/infinity/useHooksList'
 import { useAccount } from 'wagmi'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
-import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { calculateTickBasedPriceRange, getTickAtLimitStatus, calculateTickLimits } from 'views/PoolDetail/utils'
-import { InfinityCLPositionDetail } from 'state/farmsV4/state/accountPositions/type'
+import { InfinityCLPositionDetail, InfinityBinPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
+import { BigNumber as BN } from 'bignumber.js'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityCLPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
@@ -24,7 +25,7 @@ import { useInfinityCLPositionApr } from '../../../hooks/usePositionAPR'
 interface InfinityCLPositionRowProps {
   position: InfinityCLPositionDetail
   chainId: number
-  allInfinityPositions?: any[]
+  allInfinityPositions?: (InfinityCLPositionDetail | InfinityBinPositionDetail)[]
 }
 
 export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
@@ -88,14 +89,51 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     timestamp: dayjs().startOf('hour').unix(),
   })
 
+  // Get LP fees for Infinity CL
+  const infinityCLFees = useFeesEarnedUSD({
+    currency0: currency0 as Currency | undefined,
+    currency1: currency1 as Currency | undefined,
+    tokenId: position.tokenId,
+    poolId,
+    tickLower: position.tickLower,
+    tickUpper: position.tickUpper,
+    enabled: !removed,
+  })
+
+  const earningsBreakdown = useMemo(() => {
+    if (removed) return undefined
+
+    const fee0Amount = infinityCLFees.feeAmount0 ? BN(infinityCLFees.feeAmount0.toExact()).toNumber() : 0
+    const fee1Amount = infinityCLFees.feeAmount1 ? BN(infinityCLFees.feeAmount1.toExact()).toNumber() : 0
+    const fee0USD = infinityCLFees.fiatValue0 ? BN(infinityCLFees.fiatValue0.toExact()).toNumber() : 0
+    const fee1USD = infinityCLFees.fiatValue1 ? BN(infinityCLFees.fiatValue1.toExact()).toNumber() : 0
+
+    const rewardsAmount = infinityCLEarnings.data?.rewardsAmount
+    const farmRewardsAmount = rewardsAmount
+      ? BN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18))).toNumber()
+      : 0
+
+    return {
+      fee0Amount: fee0Amount > 0 ? fee0Amount : undefined,
+      fee1Amount: fee1Amount > 0 ? fee1Amount : undefined,
+      fee0USD: fee0USD > 0 ? fee0USD : undefined,
+      fee1USD: fee1USD > 0 ? fee1USD : undefined,
+      farmRewardsAmount: farmRewardsAmount > 0 ? farmRewardsAmount : undefined,
+      farmRewardsUSD:
+        infinityCLEarnings.data?.rewardsUSD && infinityCLEarnings.data.rewardsUSD > 0
+          ? infinityCLEarnings.data.rewardsUSD
+          : undefined,
+      rewardCurrency: rewardsAmount?.currency,
+    }
+  }, [infinityCLFees, infinityCLEarnings.data, removed])
+
   const earnings = useMemo(() => {
-    const usd =
-      typeof infinityCLEarnings.data?.rewardsUSD === 'number' && infinityCLEarnings.data.rewardsUSD > 0
-        ? infinityCLEarnings.data.rewardsUSD
-        : null
-    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
+    const lpFeesUSD = infinityCLFees.totalFiatValue ? BN(infinityCLFees.totalFiatValue.toExact()).toNumber() : 0
+    const farmRewardsUSD = infinityCLEarnings.data?.rewardsUSD || 0
+    const totalUSD = BN(lpFeesUSD).plus(farmRewardsUSD).toNumber()
+    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
     return { display }
-  }, [infinityCLEarnings.data])
+  }, [infinityCLFees, infinityCLEarnings.data])
 
   // Price range using CL pool data
   const priceRangeDisplay = useMemo(() => {
@@ -126,9 +164,9 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
 
   // Calculate APR
   const aprData = useInfinityCLPositionApr(infinityPool || ({} as InfinityPoolInfo), position)
-  const lpApr = useMemo(() => (infinityPool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, infinityPool])
+  const lpApr = useMemo(() => (infinityPool ? BN(aprData.lpApr).toNumber() || 0 : 0), [aprData.lpApr, infinityPool])
   const farmApr = useMemo(
-    () => (infinityPool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    () => (infinityPool ? BN(aprData.cakeApr?.value ?? '0').toNumber() || 0 : 0),
     [aprData.cakeApr, infinityPool],
   )
   const totalApr = useMemo(() => {
@@ -155,6 +193,7 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     hookData,
     chainId,
     earnings,
+    earningsBreakdown,
     amount0,
     amount1,
     price0Usd,

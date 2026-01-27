@@ -1,4 +1,5 @@
 import { Protocol } from '@pancakeswap/farms'
+import { BigNumber as BN } from 'bignumber.js'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { usePoolInfo } from 'state/farmsV4/hooks'
@@ -79,7 +80,7 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
   const aprData = useV2PositionApr(v2OrStablePool || ({} as PoolInfo), isV2 ? v2Position : stablePosition)
   const lpApr = useMemo(() => (v2OrStablePool ? aprData.lpApr || 0 : 0), [aprData.lpApr, v2OrStablePool])
   const farmApr = useMemo(
-    () => (v2OrStablePool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    () => (v2OrStablePool ? BN(aprData.cakeApr?.value ?? '0').toNumber() || 0 : 0),
     [aprData.cakeApr, v2OrStablePool],
   )
   const totalApr = useMemo(() => {
@@ -112,6 +113,7 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
   const data: PositionDisplayData = {
     currency0,
     currency1,
+    // V2/Stable positions currently treated as always active; removed/outOfRange not yet derived from backend
     removed: false,
     outOfRange: false,
     pool: pool as PoolInfo | null,
@@ -120,12 +122,14 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     actions,
     hookData: undefined,
     chainId,
-    earnings: null, // V2/Stable earnings handled differently
+    // V2/Stable earnings not shown in table; by design until earnings API/UX is defined for these protocols
+    earnings: null,
     amount0,
     amount1,
     price0Usd,
     price1Usd,
-    priceRangeDisplay: null, // V2/Stable is full range
+    // V2/Stable is full range; no discrete price range to display
+    priceRangeDisplay: null,
     lpApr,
     farmApr,
     totalApr,

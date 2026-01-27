@@ -4,7 +4,6 @@ import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { useExtraV3PositionInfo, usePoolInfo, getPoolAddressByToken } from 'state/farmsV4/hooks'
 import { useAccount } from 'wagmi'
 import { useMemo, useState } from 'react'
-import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import {
@@ -17,6 +16,9 @@ import { Protocol } from '@pancakeswap/farms'
 import { PositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { type PoolInfo } from 'state/farmsV4/state/type'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import { BigNumber as BN } from 'bignumber.js'
+import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
+import { formatAmount as formatCurrencyAmount } from '@pancakeswap/utils/formatFractions'
 import { useV3CakeEarning } from '../../../hooks/useCakeEarning'
 import { V3PoolPositionAprButton } from '../../PoolAprButton'
 import { V3PositionActions } from '../../PositionActions/V3PositionActions'
@@ -48,8 +50,17 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
 
   const evmCurrency0 = currency0 as unknown as Currency
   const evmCurrency1 = currency1 as unknown as Currency
-  const { data: price0Usd } = useCurrencyUsdPrice(evmCurrency0, { enabled: Boolean(evmCurrency0) })
-  const { data: price1Usd } = useCurrencyUsdPrice(evmCurrency1, { enabled: Boolean(evmCurrency1) })
+
+  // Get LP fees for V3 position (used in earnings breakdown)
+  const poolForFees = v3Pool || v3Info.pool
+  const [feeValue0, feeValue1] = useV3PositionFees(poolForFees ?? undefined, position.tokenId, false, !removed)
+
+  const { data: price0Usd } = useCurrencyUsdPrice(evmCurrency0, {
+    enabled: Boolean(evmCurrency0),
+  })
+  const { data: price1Usd } = useCurrencyUsdPrice(evmCurrency1, {
+    enabled: Boolean(evmCurrency1),
+  })
 
   const totalPriceUSD = useTotalPriceUSD({
     currency0: currency0 as unknown as CoreCurrency,
@@ -61,11 +72,34 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
   // Earnings
   const v3Earnings = useV3CakeEarning(position.tokenId ? [position.tokenId] : [], chainId)
 
+  const earningsBreakdown = useMemo(() => {
+    if (removed) return undefined
+
+    const fee0AmountStr = feeValue0 ? formatCurrencyAmount(feeValue0) : undefined
+    const fee1AmountStr = feeValue1 ? formatCurrencyAmount(feeValue1) : undefined
+    const fee0Amount = fee0AmountStr ? BN(fee0AmountStr).toNumber() : 0
+    const fee1Amount = fee1AmountStr ? BN(fee1AmountStr).toNumber() : 0
+    const fee0USD = price0Usd && feeValue0 ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+    const fee1USD = price1Usd && feeValue1 ? BN(fee1Amount).times(price1Usd).toNumber() : 0
+
+    return {
+      fee0Amount: fee0Amount > 0 ? fee0Amount : undefined,
+      fee1Amount: fee1Amount > 0 ? fee1Amount : undefined,
+      fee0USD: fee0USD > 0 ? fee0USD : undefined,
+      fee1USD: fee1USD > 0 ? fee1USD : undefined,
+      farmRewardsAmount:
+        v3Earnings.earningsAmount && v3Earnings.earningsAmount > 0 ? v3Earnings.earningsAmount : undefined,
+      farmRewardsUSD: v3Earnings.earningsBusd && v3Earnings.earningsBusd > 0 ? v3Earnings.earningsBusd : undefined,
+      rewardCurrency: undefined, // CAKE is default
+    }
+  }, [feeValue0, feeValue1, price0Usd, price1Usd, v3Earnings, removed])
+
   const earnings = useMemo(() => {
-    const usd = v3Earnings.earningsBusd && v3Earnings.earningsBusd > 0 ? v3Earnings.earningsBusd : null
-    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
+    const lpFeesUSD = (earningsBreakdown?.fee0USD || 0) + (earningsBreakdown?.fee1USD || 0)
+    const totalUSD = (v3Earnings.earningsBusd || 0) + lpFeesUSD
+    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
     return { display }
-  }, [v3Earnings])
+  }, [v3Earnings, earningsBreakdown])
 
   // Price range using V3 pool
   const priceRangeDisplay = useMemo(() => {
@@ -136,7 +170,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
 
   const aprData = useV3PositionApr(poolForApr, position)
   const lpApr = useMemo(() => (pool ? aprData.lpApr || 0 : 0), [aprData.lpApr, pool])
-  const farmApr = useMemo(() => (pool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0), [aprData.cakeApr, pool])
+  const farmApr = useMemo(() => (pool ? BN(aprData.cakeApr?.value ?? '0').toNumber() || 0 : 0), [aprData.cakeApr, pool])
   const totalApr = useMemo(() => {
     if (!pool || aprData.denominator.isZero()) return 0
     return aprData.numerator.div(aprData.denominator).toNumber()
@@ -169,6 +203,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     hookData: undefined,
     chainId,
     earnings,
+    earningsBreakdown,
     amount0,
     amount1,
     price0Usd,

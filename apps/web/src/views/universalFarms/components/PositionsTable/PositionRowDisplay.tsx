@@ -17,6 +17,9 @@ import styled from 'styled-components'
 import { Currency, ERC20Token } from '@pancakeswap/sdk'
 import { CurrencyAmount } from '@pancakeswap/swap-sdk-core'
 import { HookData } from '@pancakeswap/infinity-sdk'
+import { CAKE } from '@pancakeswap/tokens'
+import { ChainId } from '@pancakeswap/chains'
+import { BigNumber as BN } from 'bignumber.js'
 import { ExpandedRowContent } from './ExpandedRowContent'
 
 // Styled components
@@ -97,6 +100,15 @@ export interface PositionDisplayData {
   hookData: HookData | undefined
   chainId: number
   earnings: { display: string } | null
+  earningsBreakdown?: {
+    fee0Amount?: number
+    fee1Amount?: number
+    fee0USD?: number
+    fee1USD?: number
+    farmRewardsAmount?: number
+    farmRewardsUSD?: number
+    rewardCurrency?: Currency
+  }
   amount0: CurrencyAmount<ERC20Token | Currency> | undefined
   amount1: CurrencyAmount<ERC20Token | Currency> | undefined
   price0Usd: number | undefined
@@ -124,6 +136,18 @@ interface PositionRowDisplayProps {
   onToggleExpand: () => void
 }
 
+/** True when earningsBreakdown has at least one fee or farm reward to show in tooltip */
+function hasEarningsBreakdownContent(
+  breakdown: PositionDisplayData['earningsBreakdown'],
+): breakdown is NonNullable<PositionDisplayData['earningsBreakdown']> {
+  if (!breakdown) return false
+  return (
+    (breakdown.fee0Amount !== undefined && breakdown.fee0Amount > 0) ||
+    (breakdown.fee1Amount !== undefined && breakdown.fee1Amount > 0) ||
+    (breakdown.farmRewardsAmount !== undefined && breakdown.farmRewardsAmount > 0)
+  )
+}
+
 // Pure display component
 export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position, data, expanded, onToggleExpand }) => {
   const { t } = useTranslation()
@@ -140,6 +164,7 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
     hookData,
     chainId,
     earnings,
+    earningsBreakdown,
     amount0,
     amount1,
     price0Usd,
@@ -273,12 +298,12 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                         </Text>
                       </FlexGap>
                       <Text fontSize="14px" bold>
-                        {amount0 ? formatAmount(parseFloat(amount0.toExact())) : '-'}
+                        {amount0 ? formatAmount(BN(amount0.toExact()).toNumber()) : '-'}
                       </Text>
                     </FlexGap>
                     <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
                       {amount0 && typeof price0Usd === 'number'
-                        ? `~${formatDollarAmount(parseFloat(amount0.toExact()) * price0Usd)}`
+                        ? `~${formatDollarAmount(BN(amount0.toExact()).times(price0Usd).toNumber())}`
                         : '$0.00'}
                     </Text>
                   </FlexGap>
@@ -291,12 +316,12 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                         </Text>
                       </FlexGap>
                       <Text fontSize="14px" bold>
-                        {amount1 ? formatAmount(parseFloat(amount1.toExact())) : '-'}
+                        {amount1 ? formatAmount(BN(amount1.toExact()).toNumber()) : '-'}
                       </Text>
                     </FlexGap>
                     <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
                       {amount1 && typeof price1Usd === 'number'
-                        ? `~${formatDollarAmount(parseFloat(amount1.toExact()) * price1Usd)}`
+                        ? `~${formatDollarAmount(BN(amount1.toExact()).times(price1Usd).toNumber())}`
                         : '$0.00'}
                     </Text>
                   </FlexGap>
@@ -310,7 +335,82 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
           </Flex>
         </Cell>
         <Cell align="right">
-          {earnings ? (
+          {earnings && hasEarningsBreakdownContent(earningsBreakdown) ? (
+            <Tooltips
+              content={
+                <FlexGap flexDirection="column" alignItems="flex-start" gap="8px">
+                  {earningsBreakdown.fee0Amount !== undefined && earningsBreakdown.fee0Amount > 0 && currency0 && (
+                    <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                      <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                        <FlexGap alignItems="center" gap="8px">
+                          <CurrencyLogo currency={currency0} size="16px" mb="-3px" />
+                          <Text fontSize="14px" bold>
+                            {currency0.symbol}
+                          </Text>
+                        </FlexGap>
+                        <Text fontSize="14px" bold>
+                          {formatAmount(earningsBreakdown.fee0Amount)}
+                        </Text>
+                      </FlexGap>
+                      {earningsBreakdown.fee0USD !== undefined && (
+                        <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                          {formatDollarAmount(earningsBreakdown.fee0USD)}
+                        </Text>
+                      )}
+                    </FlexGap>
+                  )}
+                  {earningsBreakdown.fee1Amount !== undefined && earningsBreakdown.fee1Amount > 0 && currency1 && (
+                    <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                      <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                        <FlexGap alignItems="center" gap="8px">
+                          <CurrencyLogo currency={currency1} size="16px" mb="-3px" />
+                          <Text fontSize="14px" bold>
+                            {currency1.symbol}
+                          </Text>
+                        </FlexGap>
+                        <Text fontSize="14px" bold>
+                          {formatAmount(earningsBreakdown.fee1Amount)}
+                        </Text>
+                      </FlexGap>
+                      {earningsBreakdown.fee1USD !== undefined && (
+                        <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                          {formatDollarAmount(earningsBreakdown.fee1USD)}
+                        </Text>
+                      )}
+                    </FlexGap>
+                  )}
+                  {earningsBreakdown.farmRewardsAmount !== undefined && earningsBreakdown.farmRewardsAmount > 0 && (
+                    <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                      <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                        <FlexGap alignItems="center" gap="8px">
+                          {earningsBreakdown.rewardCurrency ? (
+                            <CurrencyLogo currency={earningsBreakdown.rewardCurrency} size="16px" mb="-3px" />
+                          ) : (
+                            <CurrencyLogo currency={CAKE[chainId] ?? CAKE[ChainId.BSC]} size="16px" mb="-3px" />
+                          )}
+                          <Text fontSize="14px" bold>
+                            {earningsBreakdown.rewardCurrency?.symbol || 'CAKE'}
+                          </Text>
+                        </FlexGap>
+                        <Text fontSize="14px" bold>
+                          {formatAmount(earningsBreakdown.farmRewardsAmount)}
+                        </Text>
+                      </FlexGap>
+                      {earningsBreakdown.farmRewardsUSD !== undefined && (
+                        <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                          {formatDollarAmount(earningsBreakdown.farmRewardsUSD)}
+                        </Text>
+                      )}
+                    </FlexGap>
+                  )}
+                </FlexGap>
+              }
+            >
+              <Text bold fontSize="14px">
+                {earnings.display}
+              </Text>
+            </Tooltips>
+          ) : earnings ? (
             <Text bold fontSize="14px">
               {earnings.display}
             </Text>

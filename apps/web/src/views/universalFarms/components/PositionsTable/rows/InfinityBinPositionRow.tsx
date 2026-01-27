@@ -1,5 +1,5 @@
 import { CurrencyAmount } from '@pancakeswap/swap-sdk-core'
-import { BigNumber } from 'bignumber.js'
+import { BigNumber as BN } from 'bignumber.js'
 import { usePoolById } from 'hooks/infinity/usePool'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { usePoolInfo } from 'state/farmsV4/hooks'
@@ -9,12 +9,10 @@ import { useAccount } from 'wagmi'
 import dayjs from 'dayjs'
 import { useMemo, useState } from 'react'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
-import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { calculateBinBasedPriceRange } from 'views/PoolDetail/utils'
-import { InfinityBinPositionDetail } from 'state/farmsV4/state/accountPositions/type'
+import { InfinityBinPositionDetail, InfinityCLPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
-import { BIG_ZERO } from '@pancakeswap/utils/bigNumber'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityBinPoolPositionAprButton } from '../../PoolAprButton'
 import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
@@ -24,7 +22,7 @@ import { useInfinityBinPositionApr } from '../../../hooks/usePositionAPR'
 interface InfinityBinPositionRowProps {
   position: InfinityBinPositionDetail
   chainId: number
-  allInfinityPositions?: any[]
+  allInfinityPositions?: (InfinityCLPositionDetail | InfinityBinPositionDetail)[]
 }
 
 export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
@@ -90,14 +88,14 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
   // Calculate liquidity USD
   const totalPriceUSD = useMemo(() => {
     if (!amount0 && !amount1) return 0
-    let total = 0
+    let total = BN(0)
     if (amount0 && price0Usd) {
-      total += new BigNumber(amount0.toExact()).times(price0Usd).toNumber()
+      total = total.plus(BN(amount0.toExact()).times(price0Usd))
     }
     if (amount1 && price1Usd) {
-      total += new BigNumber(amount1.toExact()).times(price1Usd).toNumber()
+      total = total.plus(BN(amount1.toExact()).times(price1Usd))
     }
-    return total
+    return total.toNumber()
   }, [amount0, amount1, price0Usd, price1Usd])
 
   // Earnings
@@ -107,6 +105,22 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     address,
     timestamp: dayjs().startOf('hour').unix(),
   })
+
+  const earningsBreakdown = useMemo(() => {
+    const rewardsAmount = infinityBinEarnings.data?.rewardsAmount
+    const farmRewardsAmount = rewardsAmount
+      ? BN(rewardsAmount.toFixed(Math.min(rewardsAmount.currency.decimals, 18))).toNumber()
+      : 0
+
+    return {
+      farmRewardsAmount: farmRewardsAmount > 0 ? farmRewardsAmount : undefined,
+      farmRewardsUSD:
+        infinityBinEarnings.data?.rewardsUSD && infinityBinEarnings.data.rewardsUSD > 0
+          ? infinityBinEarnings.data.rewardsUSD
+          : undefined,
+      rewardCurrency: rewardsAmount?.currency,
+    }
+  }, [infinityBinEarnings.data])
 
   const earnings = useMemo(() => {
     const usd =
@@ -149,9 +163,9 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
 
   // Calculate APR
   const aprData = useInfinityBinPositionApr(infinityPool || ({} as InfinityPoolInfo), position)
-  const lpApr = useMemo(() => (infinityPool ? parseFloat(aprData.lpApr) || 0 : 0), [aprData.lpApr, infinityPool])
+  const lpApr = useMemo(() => (infinityPool ? BN(aprData.lpApr).toNumber() || 0 : 0), [aprData.lpApr, infinityPool])
   const farmApr = useMemo(
-    () => (infinityPool ? parseFloat(aprData.cakeApr?.value ?? '0') || 0 : 0),
+    () => (infinityPool ? BN(aprData.cakeApr?.value ?? '0').toNumber() || 0 : 0),
     [aprData.cakeApr, infinityPool],
   )
   const totalApr = useMemo(() => {
@@ -178,6 +192,7 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     hookData,
     chainId,
     earnings,
+    earningsBreakdown,
     amount0,
     amount1,
     price0Usd,
