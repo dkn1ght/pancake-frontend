@@ -12,7 +12,7 @@ import {
   UnifiedCurrencyAmount,
   ZERO,
 } from '@pancakeswap/sdk'
-import { Route, SmartRouter, SmartRouterTrade } from '@pancakeswap/smart-router'
+import { InfinityRouter, Route, SmartRouter, SmartRouterTrade } from '@pancakeswap/smart-router'
 import { formatPrice, parseNumberToFraction } from '@pancakeswap/utils/formatFractions'
 import { FeeAmount } from '@pancakeswap/v3-sdk'
 import { displaySymbolWithChainName } from '@pancakeswap/widgets-internal'
@@ -121,8 +121,16 @@ export function computeTradePriceBreakdown(trade?: TradeEssentialForPriceBreakdo
   let outputAmountWithoutPriceImpact = CurrencyAmount.fromRawAmount(trade.outputAmount.currency, 0)
   for (const route of routes) {
     const { inputAmount: routeInputAmount, pools, percent } = route
+
+    const convertedPools = pools.map((pool) => {
+      if (SmartRouter.isInfinityStablePool(pool)) {
+        return InfinityRouter.convertInfinityStablePoolToStablePool(pool)
+      }
+      return pool
+    })
+
     const routeFeePercent = ONE_HUNDRED_PERCENT.subtract(
-      pools.reduce<Percent>((currentFee, pool) => {
+      convertedPools.reduce<Percent>((currentFee, pool) => {
         if (SmartRouter.isV2Pool(pool)) {
           return currentFee.multiply(INPUT_FRACTION_AFTER_FEE)
         }

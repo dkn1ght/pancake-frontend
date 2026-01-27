@@ -1,4 +1,4 @@
-import { Currency, CurrencyAmount, Native } from '@pancakeswap/sdk'
+import { Currency, CurrencyAmount, Native, Percent } from '@pancakeswap/sdk'
 import {
   decodeHooksRegistration,
   getPoolId,
@@ -10,7 +10,7 @@ import { Address } from 'viem'
 import { GetInfinityCandidatePoolsParams } from '../types'
 import { getPairCombinations } from '../../v3-router/functions'
 import { createOnChainPoolFactory } from '../../v3-router/providers'
-import { InfinityStablePool, PoolType } from '../../v3-router/types'
+import { InfinityStablePool, PoolType, StablePool } from '../../v3-router/types'
 import { PoolMeta } from '../../v3-router/providers/poolProviders/internalTypes'
 import { infinityStableHookABI } from './abi'
 
@@ -35,6 +35,27 @@ export async function getInfinityStableCandidatePools({
     }
   }
   return getInfinityStablePools(pairsWithNative, clientProvider)
+}
+
+/**
+ * Convert InfinityStable pools (hook-based) into StableSwap-style pools.
+ * This function is used to display InfinityStable Pool in UI.
+ * Why we don't return StablePool-like candidated pools instead of InfinityStablePool?
+ * Because we want to keep Swap flow compatiable with CLInfinityPool.
+ */
+export function convertInfinityStablePoolToStablePool(pool: InfinityStablePool): StablePool | InfinityStablePool {
+  if (!pool.hooks) return pool
+
+  const balance0 = pool.reserve0 ?? CurrencyAmount.fromRawAmount(pool.currency0, 0)
+  const balance1 = pool.reserve1 ?? CurrencyAmount.fromRawAmount(pool.currency1, 0)
+
+  return {
+    type: PoolType.STABLE,
+    address: pool.hooks,
+    balances: [balance0, balance1],
+    amplifier: BigInt(pool.amplifier ?? 0),
+    fee: new Percent(BigInt(pool.fee ?? 0), 10_000n),
+  }
 }
 
 // Get hook addresses from HookFactory contract
@@ -79,8 +100,13 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
       functionName: 'fee',
       args: [],
     },
+    {
+      address,
+      functionName: 'A',
+      args: [],
+    },
   ],
-  buildPool: ({ currencyA, currencyB, id }, [balance0, balance1, fee]) => {
+  buildPool: ({ currencyA, currencyB, id }, [balance0, balance1, fee, amplifier]) => {
     if (!balance0 || !balance1 || !fee) {
       return null
     }
@@ -121,7 +147,7 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
       currency1,
       // TODO: need to compatiable with stable fee and infinity fee
       // it's risky to treat stable fee as infinity fee
-      fee: DEFAULT_INFINITY_STABLE_POOL,
+      fee: fee ? Number(fee.toString()) : DEFAULT_INFINITY_STABLE_POOL,
       protocolFee: DEFAULT_INFINITY_STABLE_POOL,
       // using hook balances (Stable ABI) as reserve0 (V4 ABI)
       reserve0: CurrencyAmount.fromRawAmount(currency0, balance0.toString()),
@@ -130,6 +156,7 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
       poolManager,
       hooks: id,
       hooksRegistrationBitmap,
+      amplifier: amplifier ? Number(amplifier.toString()) : undefined,
     }
   },
 })

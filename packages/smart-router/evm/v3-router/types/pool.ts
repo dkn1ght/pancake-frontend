@@ -89,6 +89,7 @@ export type InfinityClPool = BaseInfinityPool & {
 export type InfinityStablePool = BaseInfinityPool & {
   type: PoolType.InfinityStable
   tickSpacing: number
+  amplifier?: number
 }
 
 type ActiveId = number
