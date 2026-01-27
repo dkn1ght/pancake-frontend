@@ -156,16 +156,30 @@ const V2PositionWithApr: React.FC<{
     // Construct URLs for V2/Stable actions
     const token0Address = poolInfo.token0?.wrapped.address
     const token1Address = poolInfo.token1?.wrapped.address
-    const baseUrl =
-      poolInfo.protocol === Protocol.InfinitySTABLE ? '/infinityStable' : poolInfo.protocol === 'v2' ? '/v2' : '/stable'
+    const baseUrl = poolInfo.protocol === 'v2' ? '/v2' : '/stable'
     const chainPersistQuery = `chain=${CHAIN_QUERY_NAME[poolInfo.chainId]}&${[PERSIST_CHAIN_KEY]}=1`
 
     const addLiquidityUrl = `${baseUrl}/add/${token0Address}/${token1Address}?increase=1&${chainPersistQuery}`
     const removeLiquidityUrl = `${baseUrl}/remove/${token0Address}/${token1Address}?${chainPersistQuery}`
     const migrateUrl = `/v2/migrate/${poolInfo.lpAddress}?${chainPersistQuery}`
 
-    const handleRemove = () => router.push(removeLiquidityUrl)
-    const handleAdd = () => router.push(addLiquidityUrl)
+    const infinityStableAddLiquidityUrl = `/infinityStable/add/${poolInfo.poolId}?${chainPersistQuery}`
+    const infinityStableRemoveLiquidityUrl = `/infinityStable/remove/${poolInfo.poolId}?${chainPersistQuery}`
+
+    const handleRemove = () => {
+      if (poolInfo.protocol === Protocol.InfinitySTABLE) {
+        router.push(infinityStableRemoveLiquidityUrl)
+      } else {
+        router.push(removeLiquidityUrl)
+      }
+    }
+    const handleAdd = () => {
+      if (poolInfo.protocol === Protocol.InfinitySTABLE) {
+        router.push(infinityStableAddLiquidityUrl)
+      } else {
+        router.push(addLiquidityUrl)
+      }
+    }
     const handleMigrate = () => router.push(migrateUrl)
 
     const actions = (
