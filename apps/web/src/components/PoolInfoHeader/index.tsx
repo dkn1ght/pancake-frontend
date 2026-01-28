@@ -244,7 +244,7 @@ export const PoolInfoHeader = ({
                   {isStableInfinity ? (
                     <GreyBadge $withBorder>
                       <Text color="textSubtle" small>
-                        {t('Infinity | StableSwap')}
+                        {t('Infinity | SS')}
                       </Text>
                     </GreyBadge>
                   ) : (

@@ -44,7 +44,7 @@ export const useSelectIdRoute = () => {
 
     const chainName = getChainName(activeChainId)
 
-    const currencyA = protocolName === 'infinityStable' ? WBNB[activeChainId]?.address : native.symbol
+    const currencyA = protocolName === 'infinityStable' ? WBNB[activeChainId]?.address ?? native.symbol : native.symbol
     const currencyB: string = CAKE[activeChainId]?.address ?? USDC[activeChainId]?.address ?? ''
 
     router.replace(
@@ -135,7 +135,11 @@ export const useSelectIdRouteParams = () => {
               ? [
                   getChainName(p.chainId!),
                   fallbackToSupportedProtocol(params.protocol, p.chainId),
-                  params.protocol !== 'stableSwap' ? getUnifiedNativeCurrency(p.chainId!).symbol : params.currencyIdA,
+                  params.protocol === 'infinityStable'
+                    ? WBNB[p.chainId!]?.address ?? getUnifiedNativeCurrency(p.chainId!).symbol
+                    : params.protocol !== 'stableSwap'
+                    ? getUnifiedNativeCurrency(p.chainId!).symbol
+                    : params.currencyIdA,
                   params.protocol !== 'stableSwap'
                     ? CAKE[p.chainId!]?.address ?? USDC[p.chainId!]?.address ?? params.currencyIdB
                     : params.currencyIdB,

@@ -119,7 +119,7 @@ const fetchInfinityPoolsLight = async (
     fallbacks: [getInfinityPoolsOnChain],
     fallbackTimeout: 5_000,
   })
-  return call(addressA, addressB, chainId)
+  return call(addressA, addressB, chainId, type)
 }
 const fetchInfinityPools = async (addressA: Address, addressB: Address, chainId: ChainId, type: 'full' | 'light') => {
   const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId, type)

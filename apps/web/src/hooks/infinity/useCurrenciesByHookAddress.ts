@@ -1,4 +1,4 @@
-import { INFINITY_SUPPORTED_CHAINS, type InfinitySupportedChains } from '@pancakeswap/infinity-sdk'
+import { INFINITY_STABLE_SUPPORTED_CHAINS, type InfinitySupportedChains } from '@pancakeswap/infinity-sdk'
 import { infinityStableHookABI } from '@pancakeswap/infinity-stable-sdk'
 import { useQuery } from '@tanstack/react-query'
 import { type Address, type Hex } from 'viem'
@@ -37,7 +37,7 @@ export const useCurrenciesByHookAddress = (hookAddress: Hex | Address | undefine
       !isFarmContext &&
       !!chainId &&
       !!hookAddress &&
-      INFINITY_SUPPORTED_CHAINS.includes(chainId as InfinitySupportedChains) &&
+      INFINITY_STABLE_SUPPORTED_CHAINS.includes(chainId as InfinitySupportedChains) &&
       !!publicClient,
   })
 }
