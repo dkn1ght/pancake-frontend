@@ -99,7 +99,7 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
 
   return (
     <>
-      {children}
+      {isInMiniApp !== false ? children : null}
       {isInMiniApp === false ? (
         <Overlay>
           <Card>
