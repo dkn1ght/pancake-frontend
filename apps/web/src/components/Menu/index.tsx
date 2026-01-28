@@ -87,21 +87,25 @@ const Menu = (props) => {
 
   const filteredLinks = useMemo(() => filterItemsProps(menuItems), [menuItems])
 
+  const rightSide = isCakepadBaseRoute ? (
+    <UserMenu />
+  ) : (
+    <>
+      <GlobalSettings />
+      {enabled && (
+        <Suspense fallback={null}>
+          <Notifications />
+        </Suspense>
+      )}
+      <NetworkSwitcher />
+      <UserMenu />
+    </>
+  )
+
   return (
     <UikitMenu
       linkComponent={LinkComponent}
-      rightSide={
-        <>
-          <GlobalSettings />
-          {enabled && (
-            <Suspense fallback={null}>
-              <Notifications />
-            </Suspense>
-          )}
-          <NetworkSwitcher />
-          <UserMenu />
-        </>
-      }
+      rightSide={rightSide}
       chainId={chainId}
       banner={null}
       isDark={isDark}
@@ -148,16 +152,22 @@ const SharedComponentWithOutMenuWrapper = styled.div`
 
 export const SharedComponentWithOutMenu: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { enabled } = useWebNotifications()
+  const { pathname } = useRouter()
+  const isCakepadBaseRoute = pathname.startsWith('/cakepad-base')
   return (
     <>
       <SharedComponentWithOutMenuWrapper>
-        <GlobalSettings />
-        {enabled && (
-          <Suspense fallback={null}>
-            <Notifications />
-          </Suspense>
+        {!isCakepadBaseRoute && (
+          <>
+            <GlobalSettings />
+            {enabled && (
+              <Suspense fallback={null}>
+                <Notifications />
+              </Suspense>
+            )}
+            <NetworkSwitcher />
+          </>
         )}
-        <NetworkSwitcher />
         <UserMenu />
       </SharedComponentWithOutMenuWrapper>
       {children}
