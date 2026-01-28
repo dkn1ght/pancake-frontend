@@ -12,6 +12,7 @@ import { convertRawTokenInfoIntoSPLToken } from 'config/solana-list'
 import { usePriceRangeData } from 'hooks/solana/usePriceRange'
 import { useLiquidityAmount } from 'hooks/solana/useLiquidityAmount'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import { SOLANA_FEE_TIER_BASE } from 'utils/normalizeSolanaPoolInfo'
 import { useSolanaV3RewardInfoFromSimulation } from '../../../hooks/useSolanaV3RewardInfoFromSimulation'
 import { useSolanaV3PositionApr } from '../../../hooks/usePositionAPR'
 import { SolanaV3PoolPositionAprButton } from '../../PoolAprButton'
@@ -76,8 +77,9 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
       protocol: Protocol.V3,
       token0: currency0,
       token1: currency1,
-      feeTier: poolInfo.feeRate,
-      feeTierBase: 10000,
+      // Convert decimal feeRate to integer for proper percentage calculation
+      feeTier: Math.round(poolInfo.feeRate * SOLANA_FEE_TIER_BASE),
+      feeTierBase: SOLANA_FEE_TIER_BASE,
       isFarming: poolInfo.isFarming ?? false,
       poolId: position.poolId.toBase58(),
       liquidity: BigInt(position.liquidity.toString()),
@@ -192,9 +194,10 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
     farmApr,
     totalApr,
     hasFarm,
-    // Fee tier for Solana (feeRate is already in basis points from Raydium)
-    feeTier: poolInfo?.feeRate,
-    feeTierBase: 10000,
+    // Fee tier for Solana: convert decimal feeRate to integer representation
+    // e.g., 0.0025 (0.25%) -> 2500, with base SOLANA_FEE_TIER_BASE for proper percentage calculation
+    feeTier: poolInfo?.feeRate ? Math.round(poolInfo.feeRate * SOLANA_FEE_TIER_BASE) : undefined,
+    feeTierBase: SOLANA_FEE_TIER_BASE,
   }
 
   return (
