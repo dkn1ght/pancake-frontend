@@ -354,7 +354,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         <Column $hasBorder $minWidth="150px">
           <ColumnHeader>${totalLiquidityUSD.toFixed(2)}</ColumnHeader>
           <FlexGap flexDirection="column" gap="4px">
-            <SectionLabel>{t('Deposit Ratio:')}</SectionLabel>
+            <SectionLabel>{t('Deposited Tokens:')}</SectionLabel>
             {depositDisplay ? (
               <FlexGap flexDirection="column" gap="4px">
                 <TokenRow>
