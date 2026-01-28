@@ -4,6 +4,7 @@ import { sdk } from '@farcaster/miniapp-sdk'
 import { QRCodeSVG } from 'qrcode.react'
 import React, { useEffect, useMemo, useState } from 'react'
 import { styled } from 'styled-components'
+import { ASSET_CDN } from 'config/constants/endpoints'
 
 const QRCodeWrapper = styled(Box)`
   padding: 0px;
@@ -119,7 +120,20 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
               ) : (
                 <QRCodeWrapper>
                   <QRCodeBox>
-                    <QRCodeSVG value={qrValue} size={280} level="H" includeMargin />
+                    <QRCodeSVG
+                      value={qrValue}
+                      size={280}
+                      level="H"
+                      includeMargin
+                      imageSettings={{
+                        src: `${ASSET_CDN}/web/chains/8453.png`,
+                        x: undefined,
+                        y: undefined,
+                        height: 48,
+                        width: 48,
+                        excavate: true,
+                      }}
+                    />
                   </QRCodeBox>
                 </QRCodeWrapper>
               )}
