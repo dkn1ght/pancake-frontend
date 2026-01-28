@@ -87,6 +87,12 @@ const ExpandButton = styled.button`
   }
 `
 
+type FarmRewardInfo = {
+  amount: number
+  amountUSD: number
+  currency: Currency | UnifiedCurrency
+}
+
 // Data interface
 export interface PositionDisplayData {
   currency0: Currency | UnifiedCurrency | undefined
@@ -105,9 +111,12 @@ export interface PositionDisplayData {
     fee1Amount?: number
     fee0USD?: number
     fee1USD?: number
+    // Legacy single reward (for backward compatibility)
     farmRewardsAmount?: number
     farmRewardsUSD?: number
-    rewardCurrency?: Currency
+    rewardCurrency?: Currency | UnifiedCurrency
+    // New: support multiple reward tokens
+    farmRewards?: FarmRewardInfo[]
   }
   amount0: CurrencyAmount<ERC20Token | Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
   amount1: CurrencyAmount<ERC20Token | Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
@@ -397,30 +406,47 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
                       )}
                     </FlexGap>
                   )}
-                  {earningsBreakdown.farmRewardsAmount !== undefined && earningsBreakdown.farmRewardsAmount > 0 && (
-                    <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
-                      <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
-                        <FlexGap alignItems="center" gap="8px">
-                          {earningsBreakdown.rewardCurrency ? (
-                            <CurrencyLogo currency={earningsBreakdown.rewardCurrency} size="16px" mb="-3px" />
-                          ) : (
-                            <CurrencyLogo currency={CAKE[chainId] ?? CAKE[ChainId.BSC]} size="16px" mb="-3px" />
-                          )}
-                          <Text fontSize="14px" bold>
-                            {earningsBreakdown.rewardCurrency?.symbol || 'CAKE'}
+                  {earningsBreakdown.farmRewards?.length
+                    ? earningsBreakdown.farmRewards.map((reward, idx) => (
+                        <FlexGap key={idx} flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                          <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                            <FlexGap alignItems="center" gap="8px">
+                              <CurrencyLogo currency={reward.currency} size="16px" mb="-3px" />
+                              <Text fontSize="14px" bold>
+                                {reward.currency.symbol}
+                              </Text>
+                            </FlexGap>
+                            <Text fontSize="14px" bold>
+                              {formatAmount(reward.amount)}
+                            </Text>
+                          </FlexGap>
+                          <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                            {formatDollarAmount(reward.amountUSD)}
                           </Text>
                         </FlexGap>
-                        <Text fontSize="14px" bold>
-                          {formatAmount(earningsBreakdown.farmRewardsAmount)}
-                        </Text>
-                      </FlexGap>
-                      {earningsBreakdown.farmRewardsUSD !== undefined && (
-                        <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
-                          {formatDollarAmount(earningsBreakdown.farmRewardsUSD)}
-                        </Text>
+                      ))
+                    : earningsBreakdown.farmRewardsAmount !== undefined &&
+                      earningsBreakdown.farmRewardsAmount > 0 &&
+                      earningsBreakdown.rewardCurrency && (
+                        <FlexGap flexDirection="column" alignItems="flex-start" gap="2px" width="100%">
+                          <FlexGap alignItems="center" justifyContent="space-between" width="100%" gap="16px">
+                            <FlexGap alignItems="center" gap="8px">
+                              <CurrencyLogo currency={earningsBreakdown.rewardCurrency} size="16px" mb="-3px" />
+                              <Text fontSize="14px" bold>
+                                {earningsBreakdown.rewardCurrency.symbol}
+                              </Text>
+                            </FlexGap>
+                            <Text fontSize="14px" bold>
+                              {formatAmount(earningsBreakdown.farmRewardsAmount)}
+                            </Text>
+                          </FlexGap>
+                          {earningsBreakdown.farmRewardsUSD !== undefined && (
+                            <Text color="textSubtle" fontSize="12px" textAlign="right" width="100%">
+                              {formatDollarAmount(earningsBreakdown.farmRewardsUSD)}
+                            </Text>
+                          )}
+                        </FlexGap>
                       )}
-                    </FlexGap>
-                  )}
                 </FlexGap>
               }
             >

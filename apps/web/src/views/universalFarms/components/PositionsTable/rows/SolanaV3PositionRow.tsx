@@ -102,18 +102,31 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
     const fee0USD = breakdownRewardInfo.fee.A ? BN(breakdownRewardInfo.fee.A.amountUSD).toNumber() : 0
     const fee1USD = breakdownRewardInfo.fee.B ? BN(breakdownRewardInfo.fee.B.amountUSD).toNumber() : 0
 
-    // Sum up farm rewards
-    const totalFarmRewardsUSD = breakdownRewardInfo.rewards.reduce((acc, r) => acc + BN(r.amountUSD).toNumber(), 0)
-    const farmRewardsAmount = breakdownRewardInfo.rewards.reduce((acc, r) => acc + BN(r.amount).toNumber(), 0)
+    // Build farm rewards array with individual tokens
+    const farmRewards = breakdownRewardInfo.rewards
+      .filter((r) => BN(r.amount).gt(0))
+      .map((r) => ({
+        amount: BN(r.amount).toNumber(),
+        amountUSD: BN(r.amountUSD).toNumber(),
+        currency: convertRawTokenInfoIntoSPLToken(r.mint as TokenInfo),
+      }))
+      .filter((r) => r.currency) // Filter out any failed conversions
+
+    // Sum up farm rewards for legacy fields
+    const totalFarmRewardsUSD = farmRewards.reduce((acc, r) => acc + r.amountUSD, 0)
+    const farmRewardsAmount = farmRewards.reduce((acc, r) => acc + r.amount, 0)
 
     return {
       fee0Amount: fee0Amount > 0 ? fee0Amount : undefined,
       fee1Amount: fee1Amount > 0 ? fee1Amount : undefined,
       fee0USD: fee0USD > 0 ? fee0USD : undefined,
       fee1USD: fee1USD > 0 ? fee1USD : undefined,
+      // New: Multiple reward tokens
+      farmRewards: farmRewards.length > 0 ? farmRewards : undefined,
+      // Legacy fields for backward compatibility
       farmRewardsAmount: farmRewardsAmount > 0 ? farmRewardsAmount : undefined,
       farmRewardsUSD: totalFarmRewardsUSD > 0 ? totalFarmRewardsUSD : undefined,
-      rewardCurrency: undefined, // Multiple reward tokens possible on Solana
+      rewardCurrency: farmRewards[0]?.currency, // First token as primary
     }
   }, [breakdownRewardInfo, removed])
 

@@ -6,6 +6,7 @@ import { useAccount } from 'wagmi'
 import { useMemo, useState } from 'react'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
+import { CAKE } from '@pancakeswap/tokens'
 import {
   calculateTickBasedPriceRange,
   getTickAtLimitStatus,
@@ -90,7 +91,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
       farmRewardsAmount:
         v3Earnings.earningsAmount && v3Earnings.earningsAmount > 0 ? v3Earnings.earningsAmount : undefined,
       farmRewardsUSD: v3Earnings.earningsBusd && v3Earnings.earningsBusd > 0 ? v3Earnings.earningsBusd : undefined,
-      rewardCurrency: undefined, // CAKE is default
+      rewardCurrency: CAKE[chainId], // MasterChefV3 always pays in CAKE
     }
   }, [feeValue0, feeValue1, price0Usd, price1Usd, v3Earnings, removed])
 

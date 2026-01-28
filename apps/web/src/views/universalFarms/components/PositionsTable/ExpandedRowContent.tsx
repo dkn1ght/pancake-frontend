@@ -47,14 +47,23 @@ import {
 import { isSolana } from '@pancakeswap/chains'
 import { PositionChartByProtocol } from './charts'
 
+type FarmRewardInfo = {
+  amount: number
+  amountUSD: number
+  currency: UnifiedCurrency
+}
+
 type EarningsBreakdown = {
   fee0Amount?: number
   fee1Amount?: number
   fee0USD?: number
   fee1USD?: number
+  // Legacy single reward (for backward compatibility)
   farmRewardsAmount?: number
   farmRewardsUSD?: number
   rewardCurrency?: UnifiedCurrency
+  // New: support multiple reward tokens
+  farmRewards?: FarmRewardInfo[]
 }
 
 type ExpandedRowContentProps = {
@@ -259,6 +268,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         farmRewardsAmount: propEarningsBreakdown.farmRewardsAmount ?? 0,
         farmRewardsUSD: propEarningsBreakdown.farmRewardsUSD ?? 0,
         rewardCurrency: propEarningsBreakdown.rewardCurrency,
+        farmRewards: propEarningsBreakdown.farmRewards,
       }
     }
     return null
@@ -405,25 +415,39 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
                 </TokenRow>
               </FlexGap>
             </FlexGap>
-            {earningsDisplay && (earningsDisplay.farmRewardsAmount ?? 0) > 0 && (
-              <FlexGap flexDirection="column" gap="4px">
-                <SectionLabel>{t('Farm Rewards')}</SectionLabel>
+            {earningsDisplay &&
+              (earningsDisplay.farmRewards?.length || (earningsDisplay.farmRewardsAmount ?? 0) > 0) && (
                 <FlexGap flexDirection="column" gap="4px">
-                  <TokenRow>
-                    {earningsDisplay.rewardCurrency && (
-                      <CurrencyLogo currency={earningsDisplay.rewardCurrency} size="16px" />
-                    )}
-                    <FlexGap flexDirection="column" gap="0px">
-                      <TokenValue>
-                        {formatAmount(earningsDisplay.farmRewardsAmount)}{' '}
-                        {earningsDisplay.rewardCurrency?.symbol ?? 'CAKE'}
-                      </TokenValue>
-                      <TokenUsdValue>~{formatDollarAmount(earningsDisplay.farmRewardsUSD ?? 0)}</TokenUsdValue>
-                    </FlexGap>
-                  </TokenRow>
+                  <SectionLabel>{t('Farm Rewards')}</SectionLabel>
+                  <FlexGap flexDirection="column" gap="4px">
+                    {earningsDisplay.farmRewards?.length
+                      ? earningsDisplay.farmRewards.map((reward, idx) => (
+                          <TokenRow key={idx}>
+                            <CurrencyLogo currency={reward.currency} size="16px" />
+                            <FlexGap flexDirection="column" gap="0px">
+                              <TokenValue>
+                                {formatAmount(reward.amount)} {reward.currency.symbol}
+                              </TokenValue>
+                              <TokenUsdValue>~{formatDollarAmount(reward.amountUSD)}</TokenUsdValue>
+                            </FlexGap>
+                          </TokenRow>
+                        ))
+                      : (earningsDisplay.farmRewardsAmount ?? 0) > 0 &&
+                        earningsDisplay.rewardCurrency && (
+                          <TokenRow>
+                            <CurrencyLogo currency={earningsDisplay.rewardCurrency} size="16px" />
+                            <FlexGap flexDirection="column" gap="0px">
+                              <TokenValue>
+                                {formatAmount(earningsDisplay.farmRewardsAmount)}{' '}
+                                {earningsDisplay.rewardCurrency.symbol}
+                              </TokenValue>
+                              <TokenUsdValue>~{formatDollarAmount(earningsDisplay.farmRewardsUSD ?? 0)}</TokenUsdValue>
+                            </FlexGap>
+                          </TokenRow>
+                        )}
+                  </FlexGap>
                 </FlexGap>
-              </FlexGap>
-            )}
+              )}
           </FlexGap>
         </Column>
 
