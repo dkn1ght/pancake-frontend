@@ -28,6 +28,7 @@ import { CurrencyAmount, UnifiedCurrency, UnifiedCurrencyAmount } from '@pancake
 import { HookData } from '@pancakeswap/infinity-sdk'
 import { BigNumber as BN } from 'bignumber.js'
 import { ExpandedRowContent } from './ExpandedRowContent'
+import { PositionDebugView } from '../PositionItem/PositionDebugView'
 
 // Styled components
 const Row = styled.tr<{ $expanded?: boolean }>`
@@ -243,9 +244,11 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
               <FlexGap alignItems="center" gap="8px">
                 {currency0 && currency1 ? (
                   <>
-                    <Text bold>
-                      {currency0.symbol} / {currency1.symbol}
-                    </Text>
+                    <PositionDebugView json={data}>
+                      <Text bold>
+                        {currency0.symbol} / {currency1.symbol}
+                      </Text>
+                    </PositionDebugView>
                     {'tokenId' in position && position.tokenId && (
                       <Text color="textSubtle" fontSize="12px">
                         (#{position.tokenId.toString()})

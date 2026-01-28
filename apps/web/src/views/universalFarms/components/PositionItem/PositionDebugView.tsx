@@ -12,7 +12,7 @@ export const PositionDebugView: React.FC<
 
   const { targetRef, tooltipVisible, tooltip } = useTooltip(
     isDevelopmentOrPreview ? (
-      <pre>
+      <pre style={{ maxHeight: '500px', overflow: 'auto' }}>
         {stringify(
           json,
           (k, v) => {
