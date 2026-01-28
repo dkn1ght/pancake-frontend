@@ -34,6 +34,7 @@ export const FieldSelectCurrency = ({
       showCommonBases
       commonBasesType={CommonBasesType.LIQUIDITY}
       hideBalance
+      showNative={false}
     />
   )
 }

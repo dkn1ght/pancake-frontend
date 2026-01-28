@@ -1,6 +1,7 @@
 import { chainNames, getChainName } from '@pancakeswap/chains'
 import { Protocol } from '@pancakeswap/farms'
 import { INFINITY_SUPPORTED_CHAINS } from '@pancakeswap/infinity-sdk'
+import { WBNB } from '@pancakeswap/sdk'
 import { CAKE, USDC } from '@pancakeswap/tokens'
 import { SelectIdRoute, zSelectId } from 'dynamicRoute'
 import { useActiveChainId } from 'hooks/useActiveChainId'
@@ -43,7 +44,7 @@ export const useSelectIdRoute = () => {
 
     const chainName = getChainName(activeChainId)
 
-    const currencyA = native.symbol
+    const currencyA = protocolName === 'infinityStable' ? WBNB[activeChainId]?.address : native.symbol
     const currencyB: string = CAKE[activeChainId]?.address ?? USDC[activeChainId]?.address ?? ''
 
     router.replace(
