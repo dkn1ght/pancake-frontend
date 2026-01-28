@@ -9,7 +9,6 @@ import { POSITION_STATUS, SolanaV3PositionDetail } from 'state/farmsV4/state/acc
 import { useSolanaV3Pool } from 'state/pools/solana'
 import { useSolanaTokenPrice } from 'hooks/solana/useSolanaTokenPrice'
 import { convertRawTokenInfoIntoSPLToken } from 'config/solana-list'
-import { calculateSolanaTickLimits, getTickAtLimitStatus } from 'views/PoolDetail/utils'
 import { usePriceRangeData } from 'hooks/solana/usePriceRange'
 import { useLiquidityAmount } from 'hooks/solana/useLiquidityAmount'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
@@ -79,7 +78,7 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
       token1: currency1,
       feeTier: poolInfo.feeRate,
       feeTierBase: 10000,
-      isFarming: poolInfo.isFarming,
+      isFarming: poolInfo.isFarming ?? false,
       poolId: position.poolId.toBase58(),
       liquidity: BigInt(position.liquidity.toString()),
       chainId: NonEVMChainId.SOLANA,

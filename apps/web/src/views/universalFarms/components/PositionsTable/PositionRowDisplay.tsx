@@ -11,11 +11,11 @@ import { Tooltips } from 'components/Tooltips'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { PriceRangeDisplay } from 'views/PoolDetail/components/ProtocolPositionsTables/PriceRangeDisplay'
 import { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
-import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
+import { InfinityPoolInfo, type UnifiedPoolInfo } from 'state/farmsV4/state/type'
 import { isInfinityProtocol } from 'utils/protocols'
 import styled from 'styled-components'
 import { Currency, ERC20Token } from '@pancakeswap/sdk'
-import { CurrencyAmount } from '@pancakeswap/swap-sdk-core'
+import { CurrencyAmount, UnifiedCurrency, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
 import { HookData } from '@pancakeswap/infinity-sdk'
 import { CAKE } from '@pancakeswap/tokens'
 import { ChainId } from '@pancakeswap/chains'
@@ -89,11 +89,11 @@ const ExpandButton = styled.button`
 
 // Data interface
 export interface PositionDisplayData {
-  currency0: Currency | undefined
-  currency1: Currency | undefined
+  currency0: Currency | UnifiedCurrency | undefined
+  currency1: Currency | UnifiedCurrency | undefined
   removed: boolean
   outOfRange: boolean
-  pool: PoolInfo | InfinityPoolInfo | null
+  pool: UnifiedPoolInfo | null
   totalPriceUSD: number
   aprButton: React.ReactNode
   actions: React.ReactNode
@@ -109,8 +109,8 @@ export interface PositionDisplayData {
     farmRewardsUSD?: number
     rewardCurrency?: Currency
   }
-  amount0: CurrencyAmount<ERC20Token | Currency> | undefined
-  amount1: CurrencyAmount<ERC20Token | Currency> | undefined
+  amount0: CurrencyAmount<ERC20Token | Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
+  amount1: CurrencyAmount<ERC20Token | Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
   price0Usd: number | undefined
   price1Usd: number | undefined
   priceRangeDisplay: {

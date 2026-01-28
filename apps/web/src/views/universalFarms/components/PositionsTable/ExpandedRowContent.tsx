@@ -1,9 +1,8 @@
 import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
-import { UnifiedCurrency, Currency as SDKCurrency } from '@pancakeswap/sdk'
-import { Currency, CurrencyAmount } from '@pancakeswap/swap-sdk-core'
-import { Pool } from '@pancakeswap/v3-sdk'
+import { UnifiedCurrency } from '@pancakeswap/sdk'
+import { Currency, CurrencyAmount, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
 import {
   AddIcon,
   Box,
@@ -33,10 +32,8 @@ import {
   InfinityCLPositionDetail,
   PositionDetail,
   UnifiedPositionDetail,
-  StableLPDetail,
-  V2LPDetail,
 } from 'state/farmsV4/state/accountPositions/type'
-import type { InfinityPoolInfo, PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
+import type { InfinityPoolInfo, PoolInfo, UnifiedPoolInfo } from 'state/farmsV4/state/type'
 import styled from 'styled-components'
 import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
@@ -62,11 +59,11 @@ type EarningsBreakdown = {
 
 type ExpandedRowContentProps = {
   position: UnifiedPositionDetail
-  pool?: PoolInfo | null
+  pool?: UnifiedPoolInfo | null
   currency0?: UnifiedCurrency
   currency1?: UnifiedCurrency
-  amount0?: CurrencyAmount<Currency> | undefined
-  amount1?: CurrencyAmount<Currency> | undefined
+  amount0?: CurrencyAmount<Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
+  amount1?: CurrencyAmount<Currency> | UnifiedCurrencyAmount<UnifiedCurrency> | undefined
   earnings?: { display: string } | null
   earningsBreakdown?: EarningsBreakdown
   totalLiquidityUSD?: number

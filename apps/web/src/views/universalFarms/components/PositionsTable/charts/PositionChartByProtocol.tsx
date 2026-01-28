@@ -2,6 +2,7 @@ import { Protocol } from '@pancakeswap/farms'
 import { isSolana } from '@pancakeswap/chains'
 import { FeeAmount } from '@pancakeswap/v3-sdk'
 import type { Currency } from '@pancakeswap/swap-sdk-core'
+import type { Address } from 'viem'
 import type {
   PositionDetail,
   InfinityCLPositionDetail,
@@ -82,7 +83,7 @@ export function PositionChartByProtocol({
     const p = position as InfinityCLPositionDetail
     return (
       <InfinityCLPositionChart
-        poolId={poolId}
+        poolId={poolId as Address | undefined}
         chainId={chainId}
         baseCurrency={currency0}
         quoteCurrency={currency1}
@@ -97,7 +98,7 @@ export function PositionChartByProtocol({
     const p = position as InfinityBinPositionDetail
     return (
       <InfinityBinPositionChart
-        poolId={poolId}
+        poolId={poolId as Address | undefined}
         chainId={chainId}
         baseCurrency={currency0}
         quoteCurrency={currency1}
