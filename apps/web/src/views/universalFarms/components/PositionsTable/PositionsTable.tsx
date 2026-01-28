@@ -3,6 +3,9 @@ import { UnifiedPositionDetail, V2LPDetail, StableLPDetail } from 'state/farmsV4
 import { Protocol } from '@pancakeswap/farms'
 import styled from 'styled-components'
 import { useTranslation } from '@pancakeswap/localization'
+import { useRouter } from 'next/router'
+import { useMemo } from 'react'
+import { useSelectedProtocols } from '../PoolsFilterPanel'
 import { PositionTableRow } from './PositionTableRow'
 
 function getPositionChainId(position: UnifiedPositionDetail): number {
@@ -66,6 +69,23 @@ const TableBody = styled.tbody``
 
 export const PositionsTable: React.FC<PositionsTableProps> = ({ positions, poolLengthMap, allInfinityPositions }) => {
   const { t } = useTranslation()
+  const router = useRouter()
+
+  // Read type query parameter directly from URL and map to Protocol enum
+  const { type: typeParam } = router.query
+  const typeIndex = useMemo(
+    () => (typeParam ? Number(Array.isArray(typeParam) ? typeParam[0] : typeParam) : 0),
+    [typeParam],
+  )
+  const selectedProtocols = useSelectedProtocols(typeIndex)
+
+  // Hide earnings column when filtering to only V2 or only StableSwap
+  const hideEarningsColumn = useMemo(
+    () =>
+      selectedProtocols.length === 1 &&
+      (selectedProtocols[0] === Protocol.V2 || selectedProtocols[0] === Protocol.STABLE),
+    [selectedProtocols],
+  )
 
   if (!positions.length) {
     return (
@@ -85,7 +105,7 @@ export const PositionsTable: React.FC<PositionsTableProps> = ({ positions, poolL
             </HeaderCell>
             <HeaderCell align="left">{t('Price Range (Min/Max)')}</HeaderCell>
             <HeaderCell align="right">{t('Liquidity')}</HeaderCell>
-            <HeaderCell align="right">{t('Earnings')}</HeaderCell>
+            {!hideEarningsColumn && <HeaderCell align="right">{t('Earnings')}</HeaderCell>}
             <HeaderCell align="right">{t('APR')}</HeaderCell>
             <HeaderCell align="right" />
           </HeaderRow>
