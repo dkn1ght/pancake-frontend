@@ -63,5 +63,5 @@ export enum CurrencyField {
 }
 
 export const LIQUIDITY_TYPES = ['infinity', 'v3', 'v2', 'stableSwap', 'infinityStable'] as const
-export const COMPACT_LIQUIDITY_TYPES = ['infinity', 'v3', 'v2', 'SS', 'infinityStable'] as const
+export const COMPACT_LIQUIDITY_TYPES = ['infinity', 'v3', 'v2', 'SS', 'IS'] as const
 export type LiquidityType = (typeof LIQUIDITY_TYPES)[number]

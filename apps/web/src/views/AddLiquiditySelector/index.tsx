@@ -115,8 +115,8 @@ export const AddLiquiditySelector = () => {
   ])
 
   const types = useMemo(() => {
-    return isMobile ? COMPACT_LIQUIDITY_TYPES : LIQUIDITY_TYPES
-  }, [isMobile])
+    return COMPACT_LIQUIDITY_TYPES
+  }, [])
 
   /// Functions
   const onLiquidityTypeClick = useCallback(
