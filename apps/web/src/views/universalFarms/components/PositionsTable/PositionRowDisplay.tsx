@@ -1,5 +1,14 @@
 import { Protocol } from '@pancakeswap/farms'
-import { ChevronDownIcon, ChevronUpIcon, Flex, FlexGap, Text, useMatchBreakpoints, FeeTier } from '@pancakeswap/uikit'
+import {
+  ChevronDownIcon,
+  Flex,
+  FlexGap,
+  Text,
+  useMatchBreakpoints,
+  FeeTier,
+  IconButton,
+  ChevronUpIcon,
+} from '@pancakeswap/uikit'
 import { TokenPairLogo } from 'components/TokenImage'
 import { InfinityFeeTierBreakdown } from 'components/FeeTierBreakdown'
 import { MerklTag } from 'components/Merkl/MerklTag'
@@ -17,8 +26,6 @@ import styled from 'styled-components'
 import { Currency, ERC20Token } from '@pancakeswap/sdk'
 import { CurrencyAmount, UnifiedCurrency, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
 import { HookData } from '@pancakeswap/infinity-sdk'
-import { CAKE } from '@pancakeswap/tokens'
-import { ChainId } from '@pancakeswap/chains'
 import { BigNumber as BN } from 'bignumber.js'
 import { ExpandedRowContent } from './ExpandedRowContent'
 
@@ -70,21 +77,6 @@ const PoolCell = styled(Flex)`
 const PoolLabelColumn = styled(Flex)`
   flex-wrap: wrap;
   gap: 4px;
-`
-
-const ExpandButton = styled.button`
-  background: none;
-  border: none;
-  cursor: pointer;
-  padding: 4px;
-  display: flex;
-  align-items: center;
-  color: ${({ theme }) => theme.colors.text};
-  transition: transform 0.2s;
-
-  &:hover {
-    transform: scale(1.1);
-  }
 `
 
 type FarmRewardInfo = {
@@ -475,13 +467,13 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
         <Cell align="right">
           {showExpandable && (
             <div data-interactive>
-              <ExpandButton
+              <IconButton
+                variant="light"
                 onClick={handleExpandClick}
-                type="button"
                 aria-label={expanded ? t('Collapse row') : t('Expand row')}
               >
-                {expanded ? <ChevronUpIcon width="20px" /> : <ChevronDownIcon width="20px" />}
-              </ExpandButton>
+                {expanded ? <ChevronUpIcon /> : <ChevronDownIcon />}
+              </IconButton>
             </div>
           )}
         </Cell>
