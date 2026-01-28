@@ -31,6 +31,7 @@ const Menu: React.FC<React.PropsWithChildren<NavProps>> = ({
   subLinks,
   footerLinks,
   showFooter = true,
+  showBottomNav = true,
   activeItem,
   activeSubItem,
   activeSubItemChildItem,
@@ -182,9 +183,11 @@ const Menu: React.FC<React.PropsWithChildren<NavProps>> = ({
           mb={[`${MOBILE_MENU_HEIGHT}px`, null, "0px"]}
         />
       )}
-      <AtomBox display={{ xs: "block", lg: "none" }}>
-        <BottomNav items={links} activeItem={activeItem} activeSubItem={activeSubItem} />
-      </AtomBox>
+      {showBottomNav && (
+        <AtomBox display={{ xs: "block", lg: "none" }}>
+          <BottomNav items={links} activeItem={activeItem} activeSubItem={activeSubItem} />
+        </AtomBox>
+      )}
     </MenuContext.Provider>
   );
 };

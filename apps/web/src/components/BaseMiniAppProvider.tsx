@@ -50,6 +50,7 @@ const Card = styled(Box)`
 
 const CHECK_DELAY_MS = 100
 const CHECK_ATTEMPTS = 3
+const MINI_APP_QR_URL = 'https://base.app/app/https:/web-git-feature-cakepad-base-routes.pancake.run/cakepad-base'
 
 const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) => {
   const { t } = useTranslation()
@@ -89,7 +90,7 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
     }
 
     init()
-    setQrValue(window.location.href)
+    setQrValue(MINI_APP_QR_URL)
 
     return () => {
       cancelled = true

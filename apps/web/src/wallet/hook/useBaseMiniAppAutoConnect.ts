@@ -11,6 +11,10 @@ export const useBaseMiniAppAutoConnect = () => {
   useEffect(() => {
     if (typeof window === 'undefined') return undefined
     if (checkedRef.current) return undefined
+    if (!window.location.pathname.startsWith('/cakepad-base')) {
+      checkedRef.current = true
+      return undefined
+    }
     if (isPending || address || connector || isConnected) {
       checkedRef.current = true
       return undefined
@@ -43,8 +47,21 @@ export const useBaseMiniAppAutoConnect = () => {
           return
         }
 
+        const tryConnect = async (attemptsLeft: number): Promise<void> => {
+          try {
+            await new Promise((resolve) => setTimeout(resolve, 100))
+            await connectAsync({ connector: farcasterMiniAppConnector })
+          } catch (error) {
+            if (cancelled || attemptsLeft <= 1) {
+              throw error
+            }
+            await new Promise((resolve) => setTimeout(resolve, 100))
+            await tryConnect(attemptsLeft - 1)
+          }
+        }
+
+        await tryConnect(3)
         checkedRef.current = true
-        await connectAsync({ connector: farcasterMiniAppConnector })
       } catch (error) {
         checkedRef.current = true
         console.warn('[wallet] Base miniapp auto-connect failed', error)

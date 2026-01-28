@@ -122,6 +122,7 @@ const Menu = (props) => {
       }
       footerLinks={getFooterLinks}
       showFooter={!isCakepadBaseRoute}
+      showBottomNav={!isCakepadBaseRoute}
       activeItem={activeMenuItem?.href}
       activeSubItem={activeSubMenuItem?.href}
       activeSubItemChildItem={activeSubChildMenuItem?.href}
