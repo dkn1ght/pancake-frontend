@@ -8,19 +8,20 @@ import { useIfoConfigs } from 'views/Cakepad/hooks/useIfoConfigs'
 import { IfoV2Provider } from 'views/Cakepad/contexts/IfoV2Provider'
 import { ChainId } from '@pancakeswap/chains'
 import { useCheckAndSwitchChain } from 'hooks/useCheckAndSwitchChain'
+import BaseMiniAppProvider from 'components/BaseMiniAppProvider'
 
 const View = () => {
   useIfoConfigs()
   useCheckAndSwitchChain(ChainId.BASE)
 
   return (
-    <>
+    <BaseMiniAppProvider>
       <PageMeta />
       <IfoV2Provider>
         <Hero />
         <IFO />
       </IfoV2Provider>
-    </>
+    </BaseMiniAppProvider>
   )
 }
 

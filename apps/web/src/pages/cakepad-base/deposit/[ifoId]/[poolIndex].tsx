@@ -8,6 +8,7 @@ import useIfo from 'views/Cakepad/hooks/useIfo'
 import { IfoDeposit } from 'views/Cakepad/components/IfoDeposit'
 import { useCheckAndSwitchChain } from 'hooks/useCheckAndSwitchChain'
 import { ChainId } from '@pancakeswap/chains'
+import BaseMiniAppProvider from 'components/BaseMiniAppProvider'
 
 const IfoDepositPageContent: React.FC<{ pid: number }> = ({ pid }) => {
   const { config } = useIfo()
@@ -31,9 +32,11 @@ const IfoDepositPage: NextPageWithLayout = () => {
   }
 
   return (
-    <IfoV2Provider id={ifoId}>
-      <IfoDepositPageContent pid={Number(poolIndex)} />
-    </IfoV2Provider>
+    <BaseMiniAppProvider>
+      <IfoV2Provider id={ifoId}>
+        <IfoDepositPageContent pid={Number(poolIndex)} />
+      </IfoV2Provider>
+    </BaseMiniAppProvider>
   )
 }
 
