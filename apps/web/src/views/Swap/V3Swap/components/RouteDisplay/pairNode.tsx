@@ -41,6 +41,7 @@ export function EVMPairNodes({
         const pool = pools[index]
         const isInfinityClPool = SmartRouter.isInfinityClPool(pool)
         const isInfinityBinPool = SmartRouter.isInfinityBinPool(pool)
+        const isInfinityStablePool = SmartRouter.isInfinityStablePool(pool)
         const isInfinityPool = isInfinityBinPool || isInfinityClPool
         const useDiscountHooks = isInfinityPool && pool.hooks && hookDiscount[pool.hooks]
         let infinityFee = 0
@@ -75,16 +76,19 @@ export function EVMPairNodes({
           ? `v2_${pool.reserve0.currency.symbol}_${pool.reserve1.currency.symbol}`
           : SmartRouter.isStablePool(pool) || isV3Pool
           ? pool.address
-          : isInfinityPool
+          : isInfinityPool || isInfinityStablePool
           ? pool.id
           : undefined
         if (!key) return null
         const feeDisplay =
-          isV3Pool || isInfinityPool
+          isV3Pool || isInfinityPool || isInfinityStablePool
             ? Number(
-                v3FeeToPercent(isV3Pool ? pool.fee : infinityDiscountFee).toSignificant(3, {}, Rounding.ROUND_HALF_UP),
+                v3FeeToPercent(
+                  (isInfinityStablePool ? pool.stableFee : isV3Pool ? pool.fee : infinityDiscountFee) || 0,
+                ).toSignificant(3, {}, Rounding.ROUND_HALF_UP),
               ).toString()
             : ''
+
         const originalFeeDisplay = Number(
           v3FeeToPercent(infinityFee).toSignificant(3, {}, Rounding.ROUND_HALF_UP),
         ).toString()
@@ -112,10 +116,14 @@ export function EVMPairNodes({
             <span>Infinity Bin</span>
             {useDiscountHooks ? feeDisplayWithDiscount : <span>({feeDisplay}%)</span>}
           </Column>
+        ) : isInfinityStablePool ? (
+          `StableSwap (${feeDisplay}%)`
         ) : (
           t('StableSwap')
         )
-        const tooltipText = `${input.symbol}/${output.symbol}${isV3Pool || isInfinityPool ? ` (${feeDisplay}%)` : ''}`
+        const tooltipText = `${input.symbol}/${output.symbol}${
+          isV3Pool || isInfinityPool || isInfinityStablePool ? ` (${feeDisplay}%)` : ''
+        }`
 
         if (pairNode) {
           return (
@@ -123,7 +131,7 @@ export function EVMPairNodes({
               {React.createElement(pairNode, {
                 pair: p,
                 text,
-                className: isInfinityPool || isV3Pool ? 'highlight' : '',
+                className: isInfinityPool || isV3Pool || isInfinityStablePool ? 'highlight' : '',
                 tooltipText,
               })}
             </Fragment>
@@ -135,7 +143,7 @@ export function EVMPairNodes({
             pair={p}
             key={key}
             text={text}
-            className={isInfinityPool || isV3Pool ? 'highlight' : ''}
+            className={isInfinityPool || isV3Pool || isInfinityStablePool ? 'highlight' : ''}
             tooltipText={tooltipText}
           />
         )
