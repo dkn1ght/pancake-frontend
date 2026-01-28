@@ -33,6 +33,9 @@ import { COMPACT_LIQUIDITY_TYPES, LIQUIDITY_TYPES, LiquidityType } from 'utils/t
 import { bscTokens } from '@pancakeswap/tokens'
 import { isStableSwapSupported } from '@pancakeswap/stable-swap-sdk'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
+import { useStableInfinitySupportedTokens } from 'views/StableInfinity/hooks/useStableInfinitySupportedTokens'
+import { useInfinityStablePoolByPair } from 'views/StableInfinity/hooks/useInfinityStablePoolByPair'
+import { isInfinityStableSupported } from '@pancakeswap/infinity-stable-sdk'
 import { usePoolTypeQuery } from './hooks/usePoolTypeQuery'
 
 const StyledCard = styled(Card)`
@@ -64,15 +67,55 @@ export const AddLiquiditySelector = () => {
     chainId,
     isStableSwapSupported(chainId) ? (baseCurrency?.wrapped as Token) : undefined,
   )
-  const [baseTokensToSelect, quoteTokensToSelect] = useMemo(
-    () => (protocol === 'stableSwap' ? [ssSupportedBaseToken, ssSupportedQuoteToken] : [undefined, undefined]),
-    [ssSupportedBaseToken, ssSupportedQuoteToken, protocol],
+
+  const { data: infinityStableSupportedBaseTokens } = useStableInfinitySupportedTokens(chainId)
+  const { data: infinityStableSupportedQuoteTokenRaw } = useStableInfinitySupportedTokens(
+    chainId,
+    chainId && isInfinityStableSupported(chainId) ? (baseCurrency?.wrapped as Token) : undefined,
   )
 
+  const infinityStableSupportedBaseToken = useMemo(() => {
+    if (
+      infinityStableSupportedBaseTokens &&
+      typeof infinityStableSupportedBaseTokens === 'object' &&
+      'baseTokens' in infinityStableSupportedBaseTokens
+    ) {
+      return infinityStableSupportedBaseTokens.baseTokens
+    }
+    return undefined
+  }, [infinityStableSupportedBaseTokens])
+
+  const infinityStableSupportedQuoteToken = useMemo(() => {
+    if (Array.isArray(infinityStableSupportedQuoteTokenRaw)) {
+      return infinityStableSupportedQuoteTokenRaw
+    }
+    return undefined
+  }, [infinityStableSupportedQuoteTokenRaw])
+
+  const { data: infinityStableHookAddress } = useInfinityStablePoolByPair(
+    chainId,
+    protocol === 'infinityStable' ? (baseCurrency?.wrapped as Token) : undefined,
+    protocol === 'infinityStable' ? (quoteCurrency?.wrapped as Token) : undefined,
+  )
+
+  const [baseTokensToSelect, quoteTokensToSelect] = useMemo(() => {
+    if (protocol === 'stableSwap') {
+      return [ssSupportedBaseToken, ssSupportedQuoteToken]
+    }
+    if (protocol === 'infinityStable') {
+      return [infinityStableSupportedBaseToken, infinityStableSupportedQuoteToken]
+    }
+    return [undefined, undefined]
+  }, [
+    ssSupportedBaseToken,
+    ssSupportedQuoteToken,
+    infinityStableSupportedBaseToken,
+    infinityStableSupportedQuoteToken,
+    protocol,
+  ])
+
   const types = useMemo(() => {
-    return isMobile
-      ? COMPACT_LIQUIDITY_TYPES.filter((type) => type !== 'infinityStable')
-      : LIQUIDITY_TYPES.filter((type) => type !== 'infinityStable')
+    return isMobile ? COMPACT_LIQUIDITY_TYPES : LIQUIDITY_TYPES
   }, [isMobile])
 
   /// Functions
@@ -127,9 +170,11 @@ export const AddLiquiditySelector = () => {
       v3: `/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
       v2: `/v2/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
       stableSwap: `/stable/add/${baseToken}/${quoteToken}?${queryParams.toString()}`,
-      infinityStable: `/liquidity/create/${queryChainName}/infinityStable/${tokenParams}?${queryParams.toString()}`,
+      infinityStable: infinityStableHookAddress
+        ? `/infinityStable/add/${infinityStableHookAddress}?chain=${queryChainName}&${PERSIST_CHAIN_KEY}=1`
+        : `/liquidity/create/${queryChainName}/infinityStable/${tokenParams}?${queryParams.toString()}`,
     } satisfies Record<Exclude<LiquidityType, 'IS'>, string>
-  }, [baseCurrency, quoteCurrency, poolTypeQuery, chainId, queryChainName])
+  }, [baseCurrency, quoteCurrency, poolTypeQuery, chainId, queryChainName, infinityStableHookAddress])
 
   const nextStep = useMemo(() => {
     const key = protocol ?? 'infinity'
@@ -178,8 +223,21 @@ export const AddLiquiditySelector = () => {
         currencyIdB: quoteDefaultToken?.wrapped?.address,
       })
     }
+
+    if (protocol === 'infinityStable') {
+      const baseDefaultToken = infinityStableSupportedBaseToken?.[0]
+      const quoteDefaultToken = infinityStableSupportedQuoteToken?.[0]
+      updateParams({
+        currencyIdA:
+          baseCurrency?.wrapped?.address &&
+          infinityStableSupportedBaseToken?.find((token) => token.equals(baseCurrency))
+            ? baseCurrency?.wrapped?.address
+            : baseDefaultToken?.wrapped?.address,
+        currencyIdB: quoteDefaultToken?.wrapped?.address,
+      })
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [protocol, baseCurrency, ssSupportedQuoteToken])
+  }, [protocol, baseCurrency, ssSupportedQuoteToken, infinityStableSupportedQuoteToken])
 
   return (
     <StyledCard mt="48px" mb={['120px', null, null, '0px']} mx="auto" style={{ overflow: 'visible' }}>
@@ -211,11 +269,11 @@ export const AddLiquiditySelector = () => {
                 chainId={chainId}
                 selectedCurrency={baseCurrency}
                 onCurrencySelect={handleCurrencyASelect}
-                showCommonBases={protocol !== 'stableSwap'}
+                showCommonBases={protocol !== 'stableSwap' && protocol !== 'infinityStable'}
                 commonBasesType={CommonBasesType.LIQUIDITY}
                 tokensToShow={baseTokensToSelect}
                 hideBalance
-                showNative={protocol !== 'stableSwap'}
+                showNative={protocol !== 'stableSwap' && protocol !== 'infinityStable'}
               />
               <AddIcon color="textSubtle" />
               <CurrencySelectV2
@@ -224,10 +282,10 @@ export const AddLiquiditySelector = () => {
                 selectedCurrency={quoteCurrency}
                 onCurrencySelect={handleCurrencyBSelect}
                 tokensToShow={quoteTokensToSelect}
-                showCommonBases={protocol !== 'stableSwap'}
+                showCommonBases={protocol !== 'stableSwap' && protocol !== 'infinityStable'}
                 commonBasesType={CommonBasesType.LIQUIDITY}
                 hideBalance
-                showNative={protocol !== 'stableSwap'}
+                showNative={protocol !== 'stableSwap' && protocol !== 'infinityStable'}
               />
             </TokenFilterContainer>
           </FlexGap>
