@@ -1,5 +1,5 @@
 import { useTranslation } from '@pancakeswap/localization'
-import { Box, Button, Flex, Modal, ModalV2, Text, useMatchBreakpoints } from '@pancakeswap/uikit'
+import { Box, Button, Flex, Text, useMatchBreakpoints } from '@pancakeswap/uikit'
 import { sdk } from '@farcaster/miniapp-sdk'
 import { QRCodeSVG } from 'qrcode.react'
 import React, { useEffect, useMemo, useState } from 'react'
@@ -26,6 +26,27 @@ const QRCodeBox = styled(Box)`
   overflow: hidden;
 `
 
+const Overlay = styled(Box)`
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+`
+
+const Card = styled(Box)`
+  width: 100%;
+  max-width: 420px;
+  background: ${({ theme }) => theme.colors.backgroundAlt};
+  border: 1px solid ${({ theme }) => theme.colors.cardBorder};
+  border-radius: 24px;
+  padding: 24px;
+  text-align: center;
+`
+
 const CHECK_DELAY_MS = 100
 const CHECK_ATTEMPTS = 3
 
@@ -33,7 +54,6 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   const { t } = useTranslation()
   const { isMobile } = useMatchBreakpoints()
   const [isInMiniApp, setIsInMiniApp] = useState<boolean | null>(null)
-  const [isOpen, setIsOpen] = useState(false)
   const [qrValue, setQrValue] = useState('')
 
   useEffect(() => {
@@ -60,12 +80,10 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
         const result = await checkIsInMiniApp(CHECK_ATTEMPTS)
         if (cancelled) return
         setIsInMiniApp(result)
-        setIsOpen(!result)
       } catch (error) {
         if (cancelled) return
         console.warn('[base-miniapp] isInMiniApp() failed', error)
         setIsInMiniApp(false)
-        setIsOpen(true)
       }
     }
 
@@ -82,26 +100,33 @@ const BaseMiniAppProvider: React.FC<React.PropsWithChildren> = ({ children }) =>
   return (
     <>
       {children}
-      <ModalV2 isOpen={Boolean(isOpen && isInMiniApp === false)} onDismiss={() => setIsOpen(false)} closeOnOverlayClick>
-        <Modal title={modalTitle} onDismiss={() => setIsOpen(false)} maxWidth={isMobile ? 'unset' : '420px'}>
-          <Flex flexDirection="column" alignItems="center" justifyContent="center" mb="8px" mt="4px">
-            <Text color="textSubtle" textAlign="center" mb="16px">
-              {t('Scan the QR code to open this mini app on Base')}
-            </Text>
-            {isMobile ? (
-              <Button as="a" href="https://join.base.app/" width="100%">
-                {t('Go')}
-              </Button>
-            ) : (
-              <QRCodeWrapper>
-                <QRCodeBox>
-                  <QRCodeSVG value={qrValue} size={280} level="H" includeMargin />
-                </QRCodeBox>
-              </QRCodeWrapper>
-            )}
-          </Flex>
-        </Modal>
-      </ModalV2>
+      {isInMiniApp === false ? (
+        <Overlay>
+          <Card>
+            <Flex flexDirection="column" alignItems="center" justifyContent="center">
+              <Text fontSize="20px" bold mb="8px">
+                {modalTitle}
+              </Text>
+              <Text color="textSubtle" textAlign="center" mb="16px">
+                {isMobile
+                  ? t('Open the Base app to use Cakepad.')
+                  : t('Scan the QR code to open this mini app on Base')}
+              </Text>
+              {isMobile ? (
+                <Button as="a" href="https://join.base.app/" width="100%">
+                  {t('Go')}
+                </Button>
+              ) : (
+                <QRCodeWrapper>
+                  <QRCodeBox>
+                    <QRCodeSVG value={qrValue} size={280} level="H" includeMargin />
+                  </QRCodeBox>
+                </QRCodeWrapper>
+              )}
+            </Flex>
+          </Card>
+        </Overlay>
+      ) : null}
     </>
   )
 }
