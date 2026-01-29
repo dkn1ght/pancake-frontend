@@ -3,7 +3,7 @@ import { getPoolId } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
 import { UnifiedCurrency } from '@pancakeswap/sdk'
 import { Currency, CurrencyAmount, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
-import { Box, Button, Flex, FlexGap, OpenNewIcon, Skeleton, SwapVertIcon, Text } from '@pancakeswap/uikit'
+import { AddIcon, Box, Button, Flex, FlexGap, OpenNewIcon, Skeleton, SwapVertIcon, Text } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { displayApr } from '@pancakeswap/utils/displayApr'
@@ -131,7 +131,6 @@ const AprValue = styled(Text)`
   font-weight: 600;
   color: ${({ theme }) => theme.colors.text};
   letter-spacing: 0.12px;
-  margin-left: 12px;
 `
 
 const CurrentPriceLabel = styled(Text)`
@@ -269,7 +268,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     },
   })
 
-  const _increaseLiquidityUrl = useMemo(() => {
+  const increaseLiquidityUrl = useMemo(() => {
     if (!chainId || !tokenId) return undefined
     return $path({
       route: '/liquidity/position/[[...positionId]]',
@@ -288,29 +287,29 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     }
   }, [pool])
 
-  const _removeLiquidityUrl = useMemo(() => {
-    if (!chainId) return undefined
-    if (position.protocol === Protocol.InfinityCLAMM && tokenId != null) {
-      return $path({
-        route: '/liquidity/position/[[...positionId]]',
-        routeParams: { positionId: [Protocol.InfinityCLAMM, Number(tokenId), 'decrease'] },
-        // @ts-ignore
-        searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
-      })
-    }
-    if (position.protocol === Protocol.InfinityBIN && poolId) {
-      return $path({
-        route: '/liquidity/position/[[...positionId]]',
-        routeParams: { positionId: [Protocol.InfinityBIN, poolId, 'decrease'] },
-        // @ts-ignore
-        searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
-      })
-    }
-    if (position.protocol === Protocol.V3 && tokenId != null) {
-      return `/remove/${tokenId.toString()}?chain=${CHAIN_QUERY_NAME[chainId]}&${PERSIST_CHAIN_KEY}=1`
-    }
-    return undefined
-  }, [chainId, position.protocol, tokenId, poolId])
+  // const _removeLiquidityUrl = useMemo(() => {
+  //   if (!chainId) return undefined
+  //   if (position.protocol === Protocol.InfinityCLAMM && tokenId != null) {
+  //     return $path({
+  //       route: '/liquidity/position/[[...positionId]]',
+  //       routeParams: { positionId: [Protocol.InfinityCLAMM, Number(tokenId), 'decrease'] },
+  //       // @ts-ignore
+  //       searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
+  //     })
+  //   }
+  //   if (position.protocol === Protocol.InfinityBIN && poolId) {
+  //     return $path({
+  //       route: '/liquidity/position/[[...positionId]]',
+  //       routeParams: { positionId: [Protocol.InfinityBIN, poolId, 'decrease'] },
+  //       // @ts-ignore
+  //       searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
+  //     })
+  //   }
+  //   if (position.protocol === Protocol.V3 && tokenId != null) {
+  //     return `/remove/${tokenId.toString()}?chain=${CHAIN_QUERY_NAME[chainId]}&${PERSIST_CHAIN_KEY}=1`
+  //   }
+  //   return undefined
+  // }, [chainId, position.protocol, tokenId, poolId])
 
   const showPriceRange = position.protocol !== Protocol.V2 && position.protocol !== Protocol.STABLE
 
@@ -483,6 +482,19 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
             endIcon={<OpenNewIcon width="18px" color="primary60" />}
           >
             {t('Full Page')}
+          </Button>
+        )}
+
+        {increaseLiquidityUrl && (
+          <Button
+            variant="primary60"
+            scale="md"
+            as={NextLinkFromReactRouter}
+            to={increaseLiquidityUrl}
+            width="48px"
+            p="0"
+          >
+            <AddIcon width="24px" color="primary60" />
           </Button>
         )}
 

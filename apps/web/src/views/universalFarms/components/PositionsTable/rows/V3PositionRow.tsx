@@ -22,7 +22,6 @@ import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
 import { formatAmount as formatCurrencyAmount } from '@pancakeswap/utils/formatFractions'
 import { useV3CakeEarning } from '../../../hooks/useCakeEarning'
 import { V3PoolPositionAprButton } from '../../PoolAprButton'
-import { V3PositionActions } from '../../PositionActions/V3PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useV3PositionApr } from '../../../hooks/usePositionAPR'
 
@@ -196,18 +195,6 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
-  const actions = (
-    <V3PositionActions
-      chainId={chainId}
-      isStaked={position.isStaked}
-      isFarmLive
-      removed={removed}
-      outOfRange={outOfRange}
-      tokenId={position.tokenId}
-      modalContent={<div />}
-    />
-  )
-
   const data: PositionDisplayData = {
     currency0,
     currency1,
@@ -216,7 +203,6 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
     pool: pool as PoolInfo | null,
     totalPriceUSD,
     aprButton,
-    actions,
     hookData: undefined,
     chainId,
     earnings,

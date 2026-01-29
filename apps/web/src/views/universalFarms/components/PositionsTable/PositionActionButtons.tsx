@@ -12,7 +12,6 @@ import { useExtraV3PositionInfo } from 'state/farmsV4/hooks'
 import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
 import { PriceRange } from 'views/universalFarms/components'
-import { Box } from '@pancakeswap/uikit'
 import { isSolana } from '@pancakeswap/chains'
 
 type PositionActionButtonsProps = {
@@ -58,15 +57,13 @@ export function PositionActionButtons({
 
     const desc =
       base && quote ? (
-        <Box mt="8px">
-          <PriceRange
-            base={base}
-            quote={quote}
-            priceLower={priceUpper}
-            priceUpper={priceLower}
-            tickAtLimit={tickAtLimit}
-          />
-        </Box>
+        <PriceRange
+          base={base}
+          quote={quote}
+          priceLower={priceLower}
+          priceUpper={priceUpper}
+          tickAtLimit={tickAtLimit}
+        />
       ) : null
 
     return (
@@ -88,7 +85,6 @@ export function PositionActionButtons({
         protocol={evmPosition.protocol}
         isStaked={isStaked ?? false}
         tokenId={tokenId}
-        detailMode={false}
       />
     )
   }, [
@@ -126,7 +122,6 @@ export function PositionActionButtons({
         outOfRange={outOfRange}
         tokenId={tokenId}
         modalContent={v3ModalContent}
-        detailMode
       />
     )
   }

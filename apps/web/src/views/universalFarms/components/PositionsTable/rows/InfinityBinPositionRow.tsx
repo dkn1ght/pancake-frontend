@@ -15,7 +15,6 @@ import { InfinityPoolInfo, type PoolInfo } from 'state/farmsV4/state/type'
 import { Protocol } from '@pancakeswap/farms'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityBinPoolPositionAprButton } from '../../PoolAprButton'
-import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useInfinityBinPositionApr } from '../../../hooks/usePositionAPR'
 
@@ -178,8 +177,6 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     <InfinityBinPoolPositionAprButton pool={infinityPool} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
-  const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />
-
   const data: PositionDisplayData = {
     currency0,
     currency1,
@@ -188,7 +185,6 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
     pool: pool as PoolInfo | InfinityPoolInfo | null,
     totalPriceUSD,
     aprButton,
-    actions,
     hookData,
     chainId,
     earnings,

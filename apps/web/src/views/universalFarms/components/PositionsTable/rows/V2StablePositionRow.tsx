@@ -10,7 +10,6 @@ import { V2LPDetail, StableLPDetail } from 'state/farmsV4/state/accountPositions
 import { type PoolInfo, V2PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
 import { v2Fee } from 'views/PoolDetail/hooks/useStablePoolFee'
 import { V2PoolPositionAprButton } from '../../PoolAprButton'
-import { V2PositionActions } from '../../PositionActions/V2PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useV2PositionApr } from '../../../hooks/usePositionAPR'
 
@@ -108,23 +107,6 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     />
   ) : null
 
-  const actions =
-    v2OrStablePool && 'lpAddress' in v2OrStablePool ? (
-      <V2PositionActions
-        data={isV2 ? v2Position : stablePosition}
-        chainId={chainId}
-        lpAddress={
-          v2OrStablePool.lpAddress ||
-          (isV2 ? v2Position.pair.liquidityToken.address : stablePosition.pair.liquidityToken.address)
-        }
-        pid={v2OrStablePool.pid}
-        isStaked={isStaked}
-        tvlUsd={v2OrStablePool.tvlUsd}
-        poolInfo={v2OrStablePool}
-        isFarmLive
-      />
-    ) : null
-
   const data: PositionDisplayData = {
     currency0,
     currency1,
@@ -134,7 +116,6 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     pool: pool as PoolInfo | null,
     totalPriceUSD,
     aprButton,
-    actions,
     hookData: undefined,
     chainId,
     // V2/Stable earnings not shown in table; by design until earnings API/UX is defined for these protocols

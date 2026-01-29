@@ -105,7 +105,6 @@ export interface PositionDisplayData {
   pool: UnifiedPoolInfo | null
   totalPriceUSD: number
   aprButton: React.ReactNode
-  actions: React.ReactNode
   hookData: HookData | undefined
   chainId: number
   earnings: { display: string } | null

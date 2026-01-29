@@ -18,7 +18,6 @@ import { Protocol } from '@pancakeswap/farms'
 import { BigNumber as BN } from 'bignumber.js'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { InfinityCLPoolPositionAprButton } from '../../PoolAprButton'
-import { InfinityPositionActions } from '../../PositionActions/InfinityPositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useInfinityCLPositionApr } from '../../../hooks/usePositionAPR'
 
@@ -197,8 +196,6 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     <InfinityCLPoolPositionAprButton pool={infinityPool} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
-  const actions = <InfinityPositionActions pos={position} positionList={allInfinityPositions} />
-
   const data: PositionDisplayData = {
     currency0,
     currency1,
@@ -207,7 +204,6 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
     pool: pool as PoolInfo | InfinityPoolInfo | null,
     totalPriceUSD,
     aprButton,
-    actions,
     hookData,
     chainId,
     earnings,

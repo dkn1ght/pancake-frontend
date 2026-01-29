@@ -16,7 +16,6 @@ import { SOLANA_FEE_TIER_BASE } from 'utils/normalizeSolanaPoolInfo'
 import { useSolanaV3RewardInfoFromSimulation } from '../../../hooks/useSolanaV3RewardInfoFromSimulation'
 import { useSolanaV3PositionApr } from '../../../hooks/usePositionAPR'
 import { SolanaV3PoolPositionAprButton } from '../../PoolAprButton'
-import { SolanaV3PositionActions } from '../../PositionActions/SolanaV3PositionActions'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 
 interface SolanaV3PositionRowProps {
@@ -160,17 +159,6 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
     <SolanaV3PoolPositionAprButton pool={pool} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
-  // Actions component
-  const actions = pool ? (
-    <SolanaV3PositionActions
-      removed={removed}
-      outOfRange={outOfRange}
-      chainId={NonEVMChainId.SOLANA}
-      poolInfo={pool}
-      position={position}
-    />
-  ) : null
-
   // Build display data
   const data: PositionDisplayData = {
     currency0,
@@ -180,7 +168,6 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
     pool: pool ?? null,
     totalPriceUSD,
     aprButton,
-    actions,
     hookData: undefined,
     chainId: NonEVMChainId.SOLANA,
     earnings,
