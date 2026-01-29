@@ -159,7 +159,7 @@ const getInfinityStablePools = createOnChainPoolFactory<InfinityStablePool, Pool
       poolManager,
       hooks: id,
       hooksRegistrationBitmap,
-      amplifier: amplifier ? Number(amplifier.toString()) : undefined,
+      amplifier: amplifier ? Number(amplifier.toString()) : 0,
     }
   },
 })
