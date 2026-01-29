@@ -27,6 +27,7 @@ import { Percent } from '@pancakeswap/swap-sdk-core'
 import { type ERC20Token } from '@pancakeswap/sdk'
 import { useCurrencyBalances } from 'state/wallet/hooks'
 import { maxAmountSpend } from 'utils/maxAmountSpend'
+import ConnectWalletButton from 'components/ConnectWalletButton'
 
 import { isEvm } from '@pancakeswap/chains'
 import {
@@ -383,7 +384,6 @@ export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPrev
           </DropDownHeader>
         </DropDownContainer>
       </Box>
-
       {/* Fees */}
       <Box mb="24px">
         <PreTitle textTransform="uppercase" mb="8px">
@@ -391,7 +391,6 @@ export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPrev
         </PreTitle>
         <Input type="text" value={swapFee} onChange={handleSwapFeeChange} onBlur={handleSwapFeeBlur} />
       </Box>
-
       {/* Advanced Settings */}
       <LightGreyCard mb="24px">
         <Flex justifyContent="space-between" alignItems="center" mb={isAdvancedEnabled ? '16px' : '0px'}>
@@ -444,7 +443,6 @@ export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPrev
           </AutoColumn>
         )}
       </LightGreyCard>
-
       {/* Deposit Amount Section */}
       <Box mb="24px">
         <CurrencyInputPanelSimplify
@@ -485,7 +483,6 @@ export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPrev
           id="stable-create-pool-input-tokenb"
         />
       </Box>
-
       {/* Approval Buttons */}
       {shouldShowApprovalGroup && (
         <Box mb="16px">
@@ -510,48 +507,47 @@ export const ParamSettingSection: React.FC<ParamSettingSectionProps> = ({ onPrev
           )}
         </Box>
       )}
-
-      {/* Preview Pool Button */}
-      <Button
-        width="100%"
-        onClick={() =>
-          onPreviewPool({
-            selectedPreset,
-            swapFee,
-            isAdvancedEnabled,
-            amplificationParam,
-            offpegFeeMultiplier,
-            movingAverageTime,
-            depositAmountA,
-            depositAmountB,
-          })
-        }
-        disabled={
-          !baseCurrency ||
-          !quoteCurrency ||
-          attemptingTxn ||
-          !!presetValidationError ||
-          !!oracleValidationError ||
-          !!advancedValidationError ||
-          !!depositAmountsValidationError ||
-          approvalA === ApprovalState.PENDING ||
-          approvalB === ApprovalState.PENDING ||
-          showFieldAApproval ||
-          showFieldBApproval
-        }
-        isLoading={attemptingTxn}
-      >
-        {attemptingTxn
-          ? t('Creating Pool...')
-          : presetValidationError ||
-            oracleValidationError ||
-            advancedValidationError ||
-            depositAmountsValidationError ||
-            t('Preview Pool')}
-      </Button>
-
-      {/* Preset Modal */}
-
+      {account ? (
+        <Button
+          width="100%"
+          onClick={() =>
+            onPreviewPool({
+              selectedPreset,
+              swapFee,
+              isAdvancedEnabled,
+              amplificationParam,
+              offpegFeeMultiplier,
+              movingAverageTime,
+              depositAmountA,
+              depositAmountB,
+            })
+          }
+          disabled={
+            !baseCurrency ||
+            !quoteCurrency ||
+            attemptingTxn ||
+            !!presetValidationError ||
+            !!oracleValidationError ||
+            !!advancedValidationError ||
+            !!depositAmountsValidationError ||
+            approvalA === ApprovalState.PENDING ||
+            approvalB === ApprovalState.PENDING ||
+            showFieldAApproval ||
+            showFieldBApproval
+          }
+          isLoading={attemptingTxn}
+        >
+          {attemptingTxn
+            ? t('Creating Pool...')
+            : presetValidationError ||
+              oracleValidationError ||
+              advancedValidationError ||
+              depositAmountsValidationError ||
+              t('Preview Pool')}
+        </Button>
+      ) : (
+        <ConnectWalletButton width="100%" />
+      )}
       <PresetModal
         isOpen={isPresetModalOpen}
         onDismiss={() => setIsPresetModalOpen(false)}
