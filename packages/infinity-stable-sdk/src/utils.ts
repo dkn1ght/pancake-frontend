@@ -1,5 +1,5 @@
 import { ChainId, Currency } from '@pancakeswap/sdk'
-import { Address } from 'viem'
+import { Address, getAddress } from 'viem'
 import invariant from 'tiny-invariant'
 
 /**
@@ -101,6 +101,34 @@ export function getPoolIdFromReceipt(receipt?: {
   }
 
   return undefined
+}
+
+export function getHookAddressFromReceipt(receipt?: {
+  logs: {
+    data?: string
+  }[]
+}): Address | undefined {
+  const calldata = receipt?.logs?.[2]?.data
+  if (typeof calldata !== 'string' || !calldata.startsWith('0x')) {
+    return undefined
+  }
+
+  const dataNoPrefix = calldata.slice(2)
+  if (dataNoPrefix.length < 64) {
+    return undefined
+  }
+
+  const firstWord = dataNoPrefix.slice(0, 64)
+  const addressHex = firstWord.slice(24) // last 20 bytes (40 hex chars)
+  if (addressHex.length !== 40) {
+    return undefined
+  }
+
+  try {
+    return getAddress(`0x${addressHex}` as Address)
+  } catch {
+    return undefined
+  }
 }
 
 export function isInfinityStableSupported(chainId: ChainId): boolean {

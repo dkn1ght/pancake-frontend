@@ -8,7 +8,7 @@ import { type Currency } from '@pancakeswap/swap-sdk-core'
 import { useCurrencies } from 'views/CreateLiquidityPool/hooks/useCurrencies'
 import { chainIdToExplorerInfoChainName } from 'state/info/api/client'
 import { isEvm } from '@pancakeswap/chains'
-import { getPoolIdFromReceipt } from '@pancakeswap/infinity-stable-sdk'
+import { getHookAddressFromReceipt, getPoolIdFromReceipt } from '@pancakeswap/infinity-stable-sdk'
 import { TokenConfigProvider, useTokenConfig } from '../contexts/TokenConfigContext'
 import { InfinityStableFieldSelectCurrencies } from './FieldSelectCurrency'
 import { ParamSettingSection } from './ParamSettingSection'
@@ -52,14 +52,14 @@ const CreateStableSwapFormInner = () => {
     hash: txHash,
   })
 
-  const poolId = getPoolIdFromReceipt(receipt)
+  const hookAddress = getHookAddressFromReceipt(receipt)
 
   useEffect(() => {
-    if (isConfirmed && poolId) {
+    if (isConfirmed && hookAddress) {
       // router to pool detail page
-      router.push(`/liquidity/pool/${chainIdToExplorerInfoChainName[chainId]}/${poolId}`)
+      router.push(`/liquidity/pool/${chainIdToExplorerInfoChainName[chainId]}/${hookAddress}`)
     }
-  }, [isConfirmed, poolId, chainId, router])
+  }, [isConfirmed, hookAddress, chainId, router])
 
   const handleCreatePool = useCallback(async () => {
     if (!poolParams) {

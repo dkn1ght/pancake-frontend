@@ -41,6 +41,7 @@ export {
   validateFee,
   validateAmplification,
   getPoolIdFromReceipt,
+  getHookAddressFromReceipt,
   isInfinityStableSupported,
 } from './utils'
 

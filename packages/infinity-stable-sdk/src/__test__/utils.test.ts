@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { percentageToFee, feeToPercentage } from '../utils'
+import { percentageToFee, feeToPercentage, getHookAddressFromReceipt } from '../utils'
 
 describe('percentageToFee', () => {
   it('should convert decimal percentage to fee format correctly', () => {
@@ -138,5 +138,31 @@ describe('percentageToFee and feeToPercentage integration', () => {
 
     expect(fee).toBe(1n)
     expect(backToPercentage).toBe(0.000001)
+  })
+})
+
+describe('getHookAddressFromReceipt', () => {
+  it('should extract hook address from receipt log data', () => {
+    const receipt = {
+      logs: [
+        { data: '0x' },
+        { data: '0x' },
+        {
+          data: `0x000000000000000000000000770b7c547b2ec1a1cb5aeda4dda13a509f2e5704\
+0000000000000000000000000000000000000000000000000000000000000000\
+0000000000000000000000000000000000000000000000000000000000010455\
+0000000000000000000000000000000000000001000000000000000000000000\
+0000000000000000000000000000000000000000000000000000000000000000`,
+        },
+      ],
+    }
+
+    expect(getHookAddressFromReceipt(receipt)).toBe('0x770b7c547B2eC1A1Cb5aeda4Dda13a509F2e5704')
+  })
+
+  it('should return undefined for missing/invalid receipt', () => {
+    expect(getHookAddressFromReceipt(undefined)).toBeUndefined()
+    expect(getHookAddressFromReceipt({ logs: [] })).toBeUndefined()
+    expect(getHookAddressFromReceipt({ logs: [{}, {}, { data: 'not-hex' }] })).toBeUndefined()
   })
 })
