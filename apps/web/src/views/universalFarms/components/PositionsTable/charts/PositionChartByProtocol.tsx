@@ -66,6 +66,7 @@ export function PositionChartByProtocol({
       const p = position as SolanaV3PositionDetail
       return <SolanaV3PositionChartWrapper position={p} currency0={currency0} currency1={currency1} />
     }
+
     // EVM V3 positions
     const p = position as PositionDetail
     return (

@@ -14,6 +14,5 @@ export type {
   SolanaV3PositionChartProps,
   InfinityCLPositionChartProps,
   InfinityBinPositionChartProps,
-  LiquidityChartData,
 } from './types'
 export { CHART_HEIGHT, CHART_WIDTH } from './types'
