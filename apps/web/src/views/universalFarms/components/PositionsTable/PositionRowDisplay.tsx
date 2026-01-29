@@ -63,6 +63,13 @@ const Cell = styled.td<{ align?: 'left' | 'center' | 'right' }>`
   }
 `
 
+const CellContentWrapper = styled.div`
+  min-height: 70px;
+  width: 100%;
+  display: flex;
+  align-items: center;
+`
+
 const ExpandedRow = styled.tr`
   background: ${({ theme }) => theme.colors.backgroundAlt};
   border-bottom: 1px solid ${({ theme }) => theme.colors.cardBorder};
@@ -249,58 +256,60 @@ export const PositionRowDisplay: React.FC<PositionRowDisplayProps> = ({ position
         style={{ cursor: showExpandable ? 'pointer' : 'default' }}
       >
         <Cell>
-          <PoolCell>
-            {currency0 && currency1 ? (
-              <TokenPairLogo
-                width={40}
-                height={40}
-                variant="inverted"
-                primaryToken={currency0}
-                secondaryToken={currency1}
-                withChainLogo
-              />
-            ) : null}
-            <PoolLabelColumn>
-              <FlexGap alignItems="center" gap="8px">
-                {currency0 && currency1 ? (
-                  <>
-                    <PositionDebugView json={data}>
-                      <Text bold>
-                        {currency0.symbol} / {currency1.symbol}
-                      </Text>
-                    </PositionDebugView>
-                    {'tokenId' in position && position.tokenId && (
-                      <Text color="textSubtle" fontSize="12px">
-                        (#{position.tokenId.toString()})
-                      </Text>
-                    )}
-                  </>
-                ) : (
-                  <Text color="textSubtle" fontSize="14px">
-                    {t('Loading')}...
-                  </Text>
-                )}
-              </FlexGap>
-              <FlexGap alignItems="center" gap="4px" flexWrap="wrap">
-                {isInfinityProtocol(position.protocol) ? (
-                  <InfinityFeeTierBreakdown
-                    poolId={(pool as InfinityPoolInfo)?.poolId}
-                    chainId={chainId}
-                    hookData={hookData}
-                    infoIconVisible={false}
-                  />
-                ) : (
-                  <FeeTier
-                    type={position.protocol}
-                    fee={dataFeeTier ?? ('fee' in position ? position.fee : 0)}
-                    denominator={dataFeeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
-                  />
-                )}
-                <MerklTag poolAddress={pool?.lpAddress} />
-                <IncentraTag poolAddress={pool?.lpAddress} />
-              </FlexGap>
-            </PoolLabelColumn>
-          </PoolCell>
+          <CellContentWrapper>
+            <PoolCell>
+              {currency0 && currency1 ? (
+                <TokenPairLogo
+                  width={40}
+                  height={40}
+                  variant="inverted"
+                  primaryToken={currency0}
+                  secondaryToken={currency1}
+                  withChainLogo
+                />
+              ) : null}
+              <PoolLabelColumn>
+                <FlexGap alignItems="center" gap="8px">
+                  {currency0 && currency1 ? (
+                    <>
+                      <PositionDebugView json={data}>
+                        <Text bold>
+                          {currency0.symbol} / {currency1.symbol}
+                        </Text>
+                      </PositionDebugView>
+                      {'tokenId' in position && position.tokenId && (
+                        <Text color="textSubtle" fontSize="12px">
+                          (#{position.tokenId.toString()})
+                        </Text>
+                      )}
+                    </>
+                  ) : (
+                    <Text color="textSubtle" fontSize="14px">
+                      {t('Loading')}...
+                    </Text>
+                  )}
+                </FlexGap>
+                <FlexGap alignItems="center" gap="4px" flexWrap="wrap">
+                  {isInfinityProtocol(position.protocol) ? (
+                    <InfinityFeeTierBreakdown
+                      poolId={(pool as InfinityPoolInfo)?.poolId}
+                      chainId={chainId}
+                      hookData={hookData}
+                      infoIconVisible={false}
+                    />
+                  ) : (
+                    <FeeTier
+                      type={position.protocol}
+                      fee={dataFeeTier ?? ('fee' in position ? position.fee : 0)}
+                      denominator={dataFeeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
+                    />
+                  )}
+                  <MerklTag poolAddress={pool?.lpAddress} />
+                  <IncentraTag poolAddress={pool?.lpAddress} />
+                </FlexGap>
+              </PoolLabelColumn>
+            </PoolCell>
+          </CellContentWrapper>
         </Cell>
         <Cell align="left">
           {priceRangeDisplay ? (

@@ -312,37 +312,43 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     return undefined
   }, [chainId, position.protocol, tokenId, poolId])
 
+  const showPriceRange = position.protocol !== Protocol.V2 && position.protocol !== Protocol.STABLE
+
   return (
     <Container>
       <MainContent>
-        {/* Price Range Column - Chart only, no duplicate price range */}
-        <Column $hasBorder $flex="1" $minWidth="240px">
-          {showChart && (
-            <PositionChartByProtocol
-              protocol={position.protocol}
-              position={position}
-              currency0={currency0 as Currency}
-              currency1={currency1 as Currency}
-              chainId={chainId}
-              poolId={poolId}
-            />
-          )}
+        {/* Price Range & Current PriceColumn */}
+        <Column $hasBorder={showPriceRange} $flex="1" $minWidth="240px">
+          {showPriceRange && (
+            <>
+              {showChart && (
+                <PositionChartByProtocol
+                  protocol={position.protocol}
+                  position={position}
+                  currency0={currency0 as Currency}
+                  currency1={currency1 as Currency}
+                  chainId={chainId}
+                  poolId={poolId}
+                />
+              )}
 
-          <FlexGap flexDirection="column" gap="0px" mt="64px">
-            <CurrentPriceLabel>{t('Current Price')}</CurrentPriceLabel>
-            <Flex alignItems="center">
-              <CurrentPriceValue>{displayCurrentPrice}</CurrentPriceValue>
-              <CurrentPriceUnit>{priceUnit}</CurrentPriceUnit>
-              <Box
-                as="button"
-                ml="4px"
-                onClick={() => setInverted(!inverted)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
-              >
-                <SwapVertIcon color="primary" width="18px" />
-              </Box>
-            </Flex>
-          </FlexGap>
+              <FlexGap flexDirection="column" gap="0px" mt="64px">
+                <CurrentPriceLabel>{t('Current Price')}</CurrentPriceLabel>
+                <Flex alignItems="center">
+                  <CurrentPriceValue>{displayCurrentPrice}</CurrentPriceValue>
+                  <CurrentPriceUnit>{priceUnit}</CurrentPriceUnit>
+                  <Box
+                    as="button"
+                    ml="4px"
+                    onClick={() => setInverted(!inverted)}
+                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+                  >
+                    <SwapVertIcon color="primary" width="18px" />
+                  </Box>
+                </Flex>
+              </FlexGap>
+            </>
+          )}
         </Column>
 
         {/* Liquidity Column */}
