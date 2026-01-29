@@ -5,8 +5,6 @@ import type { Address } from 'viem'
 import type { UnifiedPositionDetail, SolanaV3PositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import type { SolanaV3Pool } from 'state/pools/solana'
 
-export type { LiquidityChartData } from 'components/LiquidityChart'
-
 export const CHART_HEIGHT = 200
 export const CHART_WIDTH = '100%'
 

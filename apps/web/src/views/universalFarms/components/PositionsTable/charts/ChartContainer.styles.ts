@@ -7,5 +7,6 @@ import styled from 'styled-components'
  */
 export const ChartContainer = styled(Box)`
   margin: 8px 0;
-  height: 120px;
+  min-height: 200px;
+  width: 100%;
 `
