@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Lisää automaattisesti BNB Smart Chainissa: PancakeSwapin MEV-suoja",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Kaksoiskannustimet ovat valmiit! Jatkat kaupankäyntimaksujen ansaitsemista, ja löydät positiosi Valmiit viljelmät -välilehdestä.",
   "Favorite DEX": "Suosikki-DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "Käy kauppaa kryptolla välittömästi yli %count% ketjulla",
   "Swap with Best Prices": "Vaihda parhailla hinnoilla",
   "with Fees as Low as 0.01%": "jopa vain 0,01 prosentin maksuilla",
   "Bridge & Buy Crypto": "Siltaa ja osta kryptoa",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "Käyttäjät rajoitetuilta lainkäyttöalueilta tai riskitarkastuksissa merkityt lompakot eivät välttämättä ole oikeutettuja osallistumaan.",
   "How to bridge cake?": "Kuinka sillata CAKE?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "Voit käyttää tätä linkkiä CAKEn siltaamiseen: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 tuntia"
+  "24 hours": "24 tuntia",
+  "Trade Crypto Instantly Across %count% Chains": "Treidaa kryptoja välittömästi %count% ketjussa"
 }

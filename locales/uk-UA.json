@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Автоматичне додавання на BNB Smart Chain: PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Акція з подвійними заохоченнями завершена! Ви продовжите заробляти торгові комісії. Побачити свої позиції можна на вкладці завершених ферм.",
   "Favorite DEX": "Улюблена DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "Торгуйте криптовалютою на різних блокчейнах (понад %count%) миттєво",
   "Swap with Best Prices": "Обмін за найкращими цінами",
   "with Fees as Low as 0.01%": "з комісіями всього 0,01%",
   "Bridge & Buy Crypto": "Перенесення і придбання криптовалюти",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "Користувачі з обмежених юрисдикцій або гаманці, позначені під час перевірки ризиків, можуть не мати права на участь.",
   "How to bridge cake?": "Як здійснити бридж CAKE?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "Ви можете використати це посилання, щоб здійснити бридж CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 години"
+  "24 hours": "24 години",
+  "Trade Crypto Instantly Across %count% Chains": "Торгуйте криптовалютою миттєво в %count% мережах"
 }

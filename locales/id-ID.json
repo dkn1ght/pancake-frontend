@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Tambahkan secara otomatis di BNB Smart Chain: MEV Guard PancakeSwap",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Insentif Ganda Selesai! Anda akan terus memperoleh biaya perdagangan dan memeriksa tab farm yang Selesai untuk menemukan posisi-posisi Anda.",
   "Favorite DEX": "DEX favorit",
-  "Trade Crypto Instantly Across %count%+ Chains": "Perdagangkan Kripto Seketika di %count%+ Rantai",
   "Swap with Best Prices": "Tukar dengan Harga Terbaik",
   "with Fees as Low as 0.01%": "dengan Biaya Serendah 0,01%",
   "Bridge & Buy Crypto": "Jembatani & Beli Kripto",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "Pengguna dari yurisdiksi yang dibatasi atau dompet yang ditandai oleh pemeriksaan risiko mungkin tidak memenuhi syarat untuk berpartisipasi.",
   "How to bridge cake?": "Bagaimana cara melakukan bridge CAKE?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "Anda dapat menggunakan tautan ini untuk melakukan bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 jam"
+  "24 hours": "24 jam",
+  "Trade Crypto Instantly Across %count% Chains": "Trading Kripto Langsung Lintas %count% Chain"
 }

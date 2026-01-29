@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Tự động thêm trên BNB Smart Chain: PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Khuyến khích kép đã được hoàn tất! Bạn sẽ tiếp tục nhận phí giao dịch và kiểm tra tab Các trang trại đã hoàn tất để tìm vị thế của mình.",
   "Favorite DEX": "DEX ưa thích",
-  "Trade Crypto Instantly Across %count%+ Chains": "Giao dịch tiền mã hóa tức thì trên hơn %count% chuỗi",
   "Swap with Best Prices": "Hoán đổi với giá tốt nhất",
   "with Fees as Low as 0.01%": "với Phí thấp đến 0,01%",
   "Bridge & Buy Crypto": "Tạo cầu nối & mua tiền mã hóa",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "Người dùng từ các khu vực pháp lý bị hạn chế hoặc các ví bị gắn cờ do kiểm tra rủi ro có thể không đủ điều kiện tham gia.",
   "How to bridge cake?": "Làm cách nào để bridge CAKE?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "Bạn có thể sử dụng liên kết này để bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 giờ"
+  "24 hours": "24 giờ",
+  "Trade Crypto Instantly Across %count% Chains": "Giao dịch Crypto tức thì trên %count% chuỗi"
 }

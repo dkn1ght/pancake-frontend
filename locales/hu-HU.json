@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Automatikus hozzáadás a BNB intelligens láncon: PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Kettős ösztönzők teljesítve! Továbbra is kereskedési díjakat kapsz majd, és ellenőrizd a Teljesített gazdaságok lapot, hogy megtaláld a pozícióidat.",
   "Favorite DEX": "Kedvenc DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "Kereskedj kriptóval azonnal %count%-nél több láncon keresztül",
   "Swap with Best Prices": "Cserélj a legjobb árakkal",
   "with Fees as Low as 0.01%": "mindössze 0,01%-os díjakkal",
   "Bridge & Buy Crypto": "Hidalj és vásárolj kriptót",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "A korlátozott joghatóságú területekről származó felhasználók, vagy a kockázatellenőrzés által megjelölt tárcák nem feltétlenül jogosultak a részvételre.",
   "How to bridge cake?": "Hogyan kell CAKE-et bridgelni?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "A CAKE bridgeléséhez használd ezt a linket: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 óra"
+  "24 hours": "24 óra",
+  "Trade Crypto Instantly Across %count% Chains": "Kereskedj kriptóval azonnal %count% láncon."
 }

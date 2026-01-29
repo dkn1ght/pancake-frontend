@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "Idagdag nang awtomatiko sa BNB Smart Chain: PanckageSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "Nakumpleto na ang Dual Incentives! Patuloy kang makakakuha ng mga trading fee at matitingnan ang tab ng mga Finished farm para hanapin ang mga posisyon mo.",
   "Favorite DEX": "Paboritong DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "Mag-trade ng Crypto Kaagad-agad sa Lahat ng Across %count%+ Chain",
   "Swap with Best Prices": "Mag-swap nang may Pinakamagagandang Presyo",
   "with Fees as Low as 0.01%": "na may Mabababang Fee na hanggang 0.01%",
   "Bridge & Buy Crypto": "Mag-bridge at Bumili ng Crypto",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "Ang mga user mula sa mga restricted na hurisdiksyon o mga wallet na na-flag ng mga risk check ay maaaring hindi kwalipikadong lumahok.",
   "How to bridge cake?": "Paano i-bridge ang CAKE?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "Maaari mong gamitin ang link na ito para i-bridge ang CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 oras"
+  "24 hours": "24 oras",
+  "Trade Crypto Instantly Across %count% Chains": "Mag-trade ng Crypto Agad sa %count% na Chains"
 }

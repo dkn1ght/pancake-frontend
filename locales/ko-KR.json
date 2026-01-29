@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "BNB Smart Chain에서 자동으로 추가: PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "이중 인센티브가 완료되었습니다! 계속하여 거래 수수료를 받고 완료된 팜 탭을 확인하여 포지션을 찾을 수 있습니다.",
   "Favorite DEX": "원하는 DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "%count%+ 체인에서 암호 화폐 즉시 거래",
   "Swap with Best Prices": "최상의 가격으로 스왑",
   "with Fees as Low as 0.01%": "수수료 최저 0.01%",
   "Bridge & Buy Crypto": "암호 화폐 브리징 및 구입",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "제한된 관할권의 사용자 또는 위험 점검을 통해 플래그된 지갑은 참여 자격이 없을 수 있습니다.",
   "How to bridge cake?": "CAKE 브릿지는 어떻게 하나요?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "이 링크를 사용하여 CAKE를 브릿지할 수 있습니다: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24시간"
+  "24 hours": "24시간",
+  "Trade Crypto Instantly Across %count% Chains": "%count%개의 체인에서 즉시 암호화폐를 거래하세요."
 }

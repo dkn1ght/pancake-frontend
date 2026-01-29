@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "BNBスマートチェーンに自動的に追加： PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "二重のインセンティブが完了しました。引き続き取引手数料を獲得し、完了したファームタブでポジションを確認してください。",
   "Favorite DEX": "お気に入りのDEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "%count%以上のチェーンで暗号資産を即時トレード",
   "Swap with Best Prices": "手数料0.01%という低料金で",
   "with Fees as Low as 0.01%": "最高の価格でスワップ",
   "Bridge & Buy Crypto": "シームレスに暗号資産を",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "制限された法域のユーザー、またはリスクチェックでフラグが立てられたウォレットは、参加資格がない場合があります。",
   "How to bridge cake?": "CAKEのブリッジ方法",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "こちらのリンクからCAKEをブリッジできます：https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24時間"
+  "24 hours": "24時間",
+  "Trade Crypto Instantly Across %count% Chains": "%count%個のチェーンを横断して暗号資産を瞬時に取引"
 }

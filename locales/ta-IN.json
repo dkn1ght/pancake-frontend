@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "BNB ஸ்மார்ட் செயினில் தானாகச் சேர்க்கவும்: PancakeSwap MEV Guard",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "இரட்டை ஊக்கத்தொகைகள் நிறைவடைந்தன! நீங்கள் தொடர்ந்து டிரேடிங் கட்டணங்களைப் பெறுவீர்கள், மேலும் உங்கள் நிலைகளைக் கண்டறிய, முடிக்கப்பட்ட ஃபார்ம்கள் தாவலைப் பார்க்கவும்.",
   "Favorite DEX": "விருப்பமான DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "%count%+ செயின்களில் உடனடியாகக் கிரிப்டோவை டிரேட் செய்யலாம்",
   "Swap with Best Prices": "சிறந்த விலைகளுடன் ஸ்வாப் செய்யவும்",
   "with Fees as Low as 0.01%": "0.01% வரை குறைந்த கட்டணங்களுடன்",
   "Bridge & Buy Crypto": "இணைத்திடு & க்ரிப்டோ வாங்கு",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "தடைசெய்யப்பட்ட அதிகார வரம்புகளில் உள்ள பயனர்கள் அல்லது இடர் சரிபார்ப்புகளால் கொடியிடப்பட்ட வாலெட்டுகள் பங்கேற்கத் தகுதி பெறாமல் போகலாம்.",
   "How to bridge cake?": "CAKE-ஐ பிரிட்ஜ் செய்வது எப்படி?",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "CAKE-ஐ பிரிட்ஜ் செய்ய இந்த இணைப்பைப் பயன்படுத்தலாம்: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 மணிநேரம்"
+  "24 hours": "24 மணிநேரம்",
+  "Trade Crypto Instantly Across %count% Chains": "%count% செயின்களில் உடனடியாக கிரிப்டோவை வர்த்தகம் செய்யுங்கள்"
 }

@@ -2837,7 +2837,6 @@
   "Add automatically on BNB Smart Chain: PancakeSwap MEV Guard": "在 BNB 智能鏈上自動新增：PancakeSwap MEV 防護",
   "Dual Incentives are Completed! You will continue to earn trading fees and check the Finished farms tab to find your positions.": "雙重激勵已結束！您仍可繼續賺取交易手續費，並可前往「已結束的農場」分頁查看您持有的部位。",
   "Favorite DEX": "最愛的 DEX",
-  "Trade Crypto Instantly Across %count%+ Chains": "跨 %count%+ 鏈即時交易加密貨幣",
   "Swap with Best Prices": "以最佳價格交換",
   "with Fees as Low as 0.01%": "費用低至 0.01%",
   "Bridge & Buy Crypto": "跨鏈橋和購買加密貨幣",
@@ -4144,5 +4143,6 @@
   "Users from restricted jurisdictions or wallets flagged by risk checks may not be eligible to participate.": "來自受限制司法管轄區的用戶或被風險檢查標記的錢包，可能不符合參與資格。",
   "How to bridge cake?": "如何進行 CAKE 跨鏈？",
   "You can use this link to bridge CAKE: https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE": "您可以使用此連結進行 CAKE 跨鏈：https://monadbridge.com/?fromChain=Bsc&fromToken=CAKE&toChain=Monad&toToken=CAKE",
-  "24 hours": "24 小時"
+  "24 hours": "24 小時",
+  "Trade Crypto Instantly Across %count% Chains": "即時跨 %count% 條鏈交易加密貨幣"
 }
