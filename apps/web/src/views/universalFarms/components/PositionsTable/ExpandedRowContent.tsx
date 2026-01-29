@@ -280,6 +280,16 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     return `/liquidity/pool/${CHAIN_QUERY_NAME[chainId]}/${id}?${PERSIST_CHAIN_KEY}=1`
   }, [pool, chainId])
 
+  const increaseLiquidityUrl = useMemo(() => {
+    if (!chainId || !tokenId) return undefined
+    return $path({
+      route: '/liquidity/position/[[...positionId]]',
+      routeParams: { positionId: [Protocol.InfinityCLAMM, Number(tokenId), 'increase'] },
+      // @ts-ignore
+      searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
+    })
+  }, [pool, chainId, tokenId])
+
   const addLiquidityUrl = useMemo(() => {
     if (!pool || !('token0' in pool && pool.token0)) return undefined
     try {
@@ -493,8 +503,15 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
             <MinusIcon width="24px" color="primary60" />
           </Button>
         )}
-        {showAddLiquidity && addLiquidityUrl && (
-          <Button variant="primary60" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl} width="48px" p="0">
+        {showAddLiquidity && increaseLiquidityUrl && (
+          <Button
+            variant="primary60"
+            scale="md"
+            as={NextLinkFromReactRouter}
+            to={increaseLiquidityUrl}
+            width="48px"
+            p="0"
+          >
             <AddIcon width="24px" color="primary60" />
           </Button>
         )}
@@ -505,7 +522,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         )}
         {showAddLiquidity && addLiquidityUrl && (
           <Button variant="primary60Outline" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl}>
-            {t('Add position')}
+            {t('New position')}
           </Button>
         )}
       </ActionButtonsContainer>
