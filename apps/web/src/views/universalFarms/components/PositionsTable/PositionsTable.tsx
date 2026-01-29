@@ -7,19 +7,7 @@ import { useRouter } from 'next/router'
 import { useMemo } from 'react'
 import { useSelectedProtocols } from '../PoolsFilterPanel'
 import { PositionTableRow } from './PositionTableRow'
-
-function getPositionChainId(position: UnifiedPositionDetail): number {
-  if ('chainId' in position) {
-    return position.chainId
-  }
-  if (position.protocol === Protocol.V2 && 'pair' in position) {
-    return (position as V2LPDetail).pair.chainId
-  }
-  if (position.protocol === Protocol.STABLE && 'pair' in position) {
-    return (position as StableLPDetail).pair.liquidityToken.chainId
-  }
-  return 0
-}
+import { getPositionChainId } from '../../utils'
 
 type PositionsTableProps = {
   positions: UnifiedPositionDetail[]

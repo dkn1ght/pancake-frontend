@@ -6,7 +6,7 @@ import { POSITION_STATUS } from 'state/farmsV4/state/accountPositions/type'
 import { PoolInfo } from 'state/farmsV4/state/type'
 import { isAddress } from 'viem'
 import { IPoolsFilterPanelProps } from '../components'
-import { usePoolProtocols } from '../constants'
+import { usePoolProtocols } from './usePoolProtocols'
 import { useAllChainIds } from './useMultiChains'
 
 type filtersParams = Partial<

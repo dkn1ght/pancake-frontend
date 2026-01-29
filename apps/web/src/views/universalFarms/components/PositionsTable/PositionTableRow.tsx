@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { Protocol } from '@pancakeswap/farms'
 import { isSolana } from '@pancakeswap/chains'
 import {
@@ -14,6 +15,7 @@ import { InfinityCLPositionRow } from './rows/InfinityCLPositionRow'
 import { V3PositionRow } from './rows/V3PositionRow'
 import { V2StablePositionRow } from './rows/V2StablePositionRow'
 import { SolanaV3PositionRow } from './rows/SolanaV3PositionRow'
+import { getPositionChainId } from '../../utils'
 
 type PositionTableRowProps = {
   position: UnifiedPositionDetail
@@ -21,22 +23,8 @@ type PositionTableRowProps = {
   allInfinityPositions?: any[]
 }
 
-// Helper to get chainId from position
-function getPositionChainId(position: UnifiedPositionDetail): number {
-  if ('chainId' in position) {
-    return position.chainId
-  }
-  if (position.protocol === Protocol.V2 && 'pair' in position) {
-    return (position as V2LPDetail).pair.chainId
-  }
-  if (position.protocol === Protocol.STABLE && 'pair' in position) {
-    return (position as StableLPDetail).pair.liquidityToken.chainId
-  }
-  return 0
-}
-
 // Simple router component
-export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, allInfinityPositions }) => {
+export const PositionTableRow: React.FC<PositionTableRowProps> = memo(({ position, allInfinityPositions }) => {
   const chainId = getPositionChainId(position)
 
   // Route to the correct protocol-specific row component
@@ -79,4 +67,4 @@ export const PositionTableRow: React.FC<PositionTableRowProps> = ({ position, al
     default:
       return null
   }
-}
+})

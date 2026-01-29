@@ -11,6 +11,7 @@ import type {
 } from 'state/farmsV4/state/accountPositions/type'
 import { useSolanaV3Pool } from 'state/pools/solana'
 import type { PositionChartByProtocolProps } from './types'
+import { convertFeeRateToFeeAmount } from '../../../utils'
 import { InfinityBinPositionChart } from './InfinityBinPositionChart'
 import { InfinityCLPositionChart } from './InfinityCLPositionChart'
 import { V3PositionChart } from './V3PositionChart'
@@ -32,9 +33,7 @@ function SolanaV3PositionChartWrapper({
 
   // Map Solana feeRate to FeeAmount enum
   // Raydium uses 10000 as base, so feeRate of 25 = 0.25% = FeeAmount.LOWEST
-  const feeAmount = poolInfo?.feeRate
-    ? ((poolInfo.feeRate * 100) as FeeAmount) // Convert from basis points (0.25% = 25) to FeeAmount (2500)
-    : undefined
+  const feeAmount = poolInfo?.feeRate ? (convertFeeRateToFeeAmount(poolInfo.feeRate) as FeeAmount) : undefined
 
   return (
     <SolanaV3PositionChart

@@ -40,9 +40,7 @@ import {
 import { InfinityPositionActions } from '../PositionActions/InfinityPositionActions'
 import { V3PositionActions } from '../PositionActions/V3PositionActions'
 import { V2PositionActions } from '../PositionActions/V2PositionActions'
-
-const V2_FEE_TIER_BASE = 10_000
-const V2_FEE_TIER = Number(v2Fee.multiply(100).toFixed(2))
+import { V2_FEE_TIER_BASE, V2_FEE_TIER, V3_FEE_TIER_BASE } from '../../constants'
 
 type PositionListCardProps = {
   position: UnifiedPositionDetail
@@ -171,7 +169,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
                 <FeeTier
                   type={position.protocol}
                   fee={feeTier ?? ('fee' in position ? position.fee : 0)}
-                  denominator={feeTierBase ?? ('fee' in position ? 1_000_000 : undefined)}
+                  denominator={feeTierBase ?? ('fee' in position ? V3_FEE_TIER_BASE : undefined)}
                 />
               )}
               {![Protocol.STABLE, Protocol.V2].includes(position.protocol) && (

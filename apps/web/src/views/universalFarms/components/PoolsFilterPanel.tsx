@@ -9,7 +9,7 @@ import isUndefined from 'lodash/isUndefined'
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { UpdaterByChainId } from 'state/lists/updater'
 import styled from 'styled-components'
-import { usePoolProtocols } from '../constants'
+import { usePoolProtocols } from '../hooks'
 import { MAINNET_CHAINS, useAllChainsOpts } from '../hooks/useMultiChains'
 
 const PoolsFilterContainer = styled(Flex)<{ $childrenCount: number }>`

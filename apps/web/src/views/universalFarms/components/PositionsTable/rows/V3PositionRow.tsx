@@ -3,7 +3,7 @@ import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { useExtraV3PositionInfo, usePoolInfo, getPoolAddressByToken } from 'state/farmsV4/hooks'
 import { useAccount } from 'wagmi'
-import { useMemo, useState } from 'react'
+import { useMemo, useState, memo, useCallback } from 'react'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { CAKE } from '@pancakeswap/tokens'
@@ -30,7 +30,7 @@ interface V3PositionRowProps {
   chainId: number
 }
 
-export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId }) => {
+export const V3PositionRow: React.FC<V3PositionRowProps> = memo(({ position, chainId }) => {
   const [expanded, setExpanded] = useState(false)
 
   // Use useExtraV3PositionInfo which handles resolving token addresses to tokens
@@ -191,39 +191,57 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
   }, [aprData.numerator, aprData.denominator, pool])
   const hasFarm = useMemo(() => Boolean(position.isStaked) || farmApr > 0, [position.isStaked, farmApr])
 
+  const handleToggleExpand = useCallback(() => setExpanded((prev) => !prev), [])
+
   const aprButton = pool ? (
     <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
-  const data: PositionDisplayData = {
-    currency0,
-    currency1,
-    removed,
-    outOfRange,
-    pool: pool as PoolInfo | null,
-    totalPriceUSD,
-    aprButton,
-    hookData: undefined,
-    chainId,
-    earnings,
-    earningsBreakdown,
-    amount0,
-    amount1,
-    price0Usd,
-    price1Usd,
-    priceRangeDisplay,
-    lpApr,
-    farmApr,
-    totalApr,
-    hasFarm,
-  }
-
-  return (
-    <PositionRowDisplay
-      position={position}
-      data={data}
-      expanded={expanded}
-      onToggleExpand={() => setExpanded((prev) => !prev)}
-    />
+  const data: PositionDisplayData = useMemo(
+    () => ({
+      currency0,
+      currency1,
+      removed,
+      outOfRange,
+      pool: pool as PoolInfo | null,
+      totalPriceUSD,
+      aprButton,
+      hookData: undefined,
+      chainId,
+      earnings,
+      earningsBreakdown,
+      amount0,
+      amount1,
+      price0Usd,
+      price1Usd,
+      priceRangeDisplay,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+    }),
+    [
+      currency0,
+      currency1,
+      removed,
+      outOfRange,
+      pool,
+      totalPriceUSD,
+      aprButton,
+      chainId,
+      earnings,
+      earningsBreakdown,
+      amount0,
+      amount1,
+      price0Usd,
+      price1Usd,
+      priceRangeDisplay,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+    ],
   )
-}
+
+  return <PositionRowDisplay position={position} data={data} expanded={expanded} onToggleExpand={handleToggleExpand} />
+})

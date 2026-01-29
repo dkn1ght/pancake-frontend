@@ -150,8 +150,6 @@ export const PositionChartV2: React.FC<PositionChartV2Props> = ({
   const [x2, setX2] = useState<number | undefined>(undefined)
   const [x0, setX0] = useState<number | undefined>(undefined)
 
-  console.log('[PositionChartV2] [%s] formattedData', formattedData, `${token0Symbol}/${token1Symbol}`)
-
   if (renderError) {
     return <ErrorText>{t('Chart display error')}</ErrorText>
   }

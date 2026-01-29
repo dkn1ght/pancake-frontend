@@ -10,21 +10,8 @@ import type { InfinityBinPositionChartProps } from './types'
 import { ChartContainer } from './ChartContainer.styles'
 import { CHART_HEIGHT } from './types'
 import { PositionChartV2, ChartEntry } from './PositionChartV2'
-
-const FullRangeText = styled(Text)`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textSubtle};
-  text-align: center;
-  padding: 40px 0;
-`
-
-const ErrorText = styled(Text)`
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.failure};
-  text-align: center;
-  padding: 40px 0;
-`
+import { clampTick } from '../../../utils'
+import { ErrorText, FullRangeText } from '../../shared/styled'
 
 /**
  * Infinity Bin liquidity distribution chart for the expanded position row.
@@ -55,34 +42,9 @@ export function InfinityBinPositionChart({
   }, [pool?.activeId, propTickCurrent])
 
   // Validate and clamp tick values to prevent TICK invariant errors
-  // MIN_TICK and MAX_TICK from v3-sdk are approximately -887272 and 887272
-  const MIN_SAFE_TICK = -887272
-  const MAX_SAFE_TICK = 887272
-
-  const safeTickLower = useMemo(() => {
-    if (tickLower === undefined || !Number.isFinite(tickLower)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickLower))
-  }, [tickLower])
-
-  const safeTickUpper = useMemo(() => {
-    if (tickUpper === undefined || !Number.isFinite(tickUpper)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickUpper))
-  }, [tickUpper])
-
-  const safeTickCurrent = useMemo(() => {
-    if (tickCurrent === undefined || !Number.isFinite(tickCurrent)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickCurrent))
-  }, [tickCurrent])
-
-  // Log if tick values were clamped
-  useEffect(() => {
-    if (tickLower !== safeTickLower || tickUpper !== safeTickUpper || tickCurrent !== safeTickCurrent) {
-      console.warn('[InfinityBinPositionChart] Tick values were clamped to safe range:', {
-        original: { tickLower, tickUpper, tickCurrent },
-        clamped: { safeTickLower, safeTickUpper, safeTickCurrent },
-      })
-    }
-  }, [tickLower, tickUpper, tickCurrent, safeTickLower, safeTickUpper, safeTickCurrent])
+  const safeTickLower = useMemo(() => clampTick(tickLower), [tickLower])
+  const safeTickUpper = useMemo(() => clampTick(tickUpper), [tickUpper])
+  const safeTickCurrent = useMemo(() => clampTick(tickCurrent), [tickCurrent])
 
   const { isLoading, formattedData, activeBinId } = useBinDensityChartData({
     poolId,
@@ -112,11 +74,6 @@ export function InfinityBinPositionChart({
     }))
   }, [formattedData])
 
-  if (typeof window !== 'undefined') {
-    // eslint-disable-next-line no-console
-    console.log('[InfinityBinPositionChart]', { isLoading, chartDataLength: chartData?.length, chartData })
-  }
-
   if (isFullRange) {
     return (
       <ChartContainer>
@@ -125,15 +82,16 @@ export function InfinityBinPositionChart({
     )
   }
 
-  return (
-    <ChartContainer>
-      {isLoading ? (
-        <Skeleton height={CHART_HEIGHT} />
-      ) : chartData &&
-        chartData.length > 0 &&
-        safeTickLower !== undefined &&
-        safeTickUpper !== undefined &&
-        safeTickCurrent !== undefined ? (
+  // Show chart immediately if we have data, otherwise show loading skeleton
+  if (
+    chartData &&
+    chartData.length > 0 &&
+    safeTickLower !== undefined &&
+    safeTickUpper !== undefined &&
+    safeTickCurrent !== undefined
+  ) {
+    return (
+      <ChartContainer>
         <PositionChartV2
           chartData={chartData}
           tickLower={safeTickLower}
@@ -148,9 +106,13 @@ export function InfinityBinPositionChart({
           compact
           height={CHART_HEIGHT}
         />
-      ) : (
-        <ErrorText>{t('Chart display error')}</ErrorText>
-      )}
+      </ChartContainer>
+    )
+  }
+
+  return (
+    <ChartContainer>
+      {isLoading ? <Skeleton height={CHART_HEIGHT} /> : <ErrorText>{t('Chart display error')}</ErrorText>}
     </ChartContainer>
   )
 }

@@ -3,7 +3,7 @@ import { BigNumber as BN } from 'bignumber.js'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useTotalPriceUSD } from 'hooks/useTotalPriceUSD'
 import { usePoolInfo } from 'state/farmsV4/hooks'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, memo, useCallback } from 'react'
 import type { Currency as CoreCurrency } from '@pancakeswap/swap-sdk-core'
 import type { Currency } from '@pancakeswap/sdk'
 import { V2LPDetail, StableLPDetail } from 'state/farmsV4/state/accountPositions/type'
@@ -12,10 +12,7 @@ import { v2Fee } from 'views/PoolDetail/hooks/useStablePoolFee'
 import { V2PoolPositionAprButton } from '../../PoolAprButton'
 import { PositionRowDisplay, PositionDisplayData } from '../PositionRowDisplay'
 import { useV2PositionApr } from '../../../hooks/usePositionAPR'
-
-const V2_FEE_TIER_BASE = 10_000
-/** V2 fee 0.25% as value for FeeTier: 25 / 10000 * 100 = 0.25% */
-const V2_FEE_TIER = Number(v2Fee.multiply(100).toFixed(2))
+import { V2_FEE_TIER_BASE, V2_FEE_TIER } from '../../../constants'
 
 interface V2StablePositionRowProps {
   position: V2LPDetail | StableLPDetail
@@ -23,7 +20,7 @@ interface V2StablePositionRowProps {
   protocol: Protocol.V2 | Protocol.STABLE
 }
 
-export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ position, chainId, protocol }) => {
+export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = memo(({ position, chainId, protocol }) => {
   const [expanded, setExpanded] = useState(false)
 
   const isV2 = protocol === Protocol.V2
@@ -99,6 +96,8 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
   }, [aprData.numerator, aprData.denominator, v2OrStablePool])
   const hasFarm = useMemo(() => Boolean(isStaked) || farmApr > 0, [isStaked, farmApr])
 
+  const handleToggleExpand = useCallback(() => setExpanded((prev) => !prev), [])
+
   const aprButton = v2OrStablePool ? (
     <V2PoolPositionAprButton
       pool={v2OrStablePool}
@@ -107,39 +106,52 @@ export const V2StablePositionRow: React.FC<V2StablePositionRowProps> = ({ positi
     />
   ) : null
 
-  const data: PositionDisplayData = {
-    currency0,
-    currency1,
-    // V2/Stable positions currently treated as always active; removed/outOfRange not yet derived from backend
-    removed: false,
-    outOfRange: false,
-    pool: pool as PoolInfo | null,
-    totalPriceUSD,
-    aprButton,
-    hookData: undefined,
-    chainId,
-    // V2/Stable earnings not shown in table; by design until earnings API/UX is defined for these protocols
-    earnings: null,
-    amount0,
-    amount1,
-    price0Usd,
-    price1Usd,
-    // V2/Stable is full range; no discrete price range to display
-    priceRangeDisplay: null,
-    lpApr,
-    farmApr,
-    totalApr,
-    hasFarm,
-    feeTier,
-    feeTierBase,
-  }
-
-  return (
-    <PositionRowDisplay
-      position={position}
-      data={data}
-      expanded={expanded}
-      onToggleExpand={() => setExpanded((prev) => !prev)}
-    />
+  const data: PositionDisplayData = useMemo(
+    () => ({
+      currency0,
+      currency1,
+      // V2/Stable positions currently treated as always active; removed/outOfRange not yet derived from backend
+      removed: false,
+      outOfRange: false,
+      pool: pool as PoolInfo | null,
+      totalPriceUSD,
+      aprButton,
+      hookData: undefined,
+      chainId,
+      // V2/Stable earnings not shown in table; by design until earnings API/UX is defined for these protocols
+      earnings: null,
+      amount0,
+      amount1,
+      price0Usd,
+      price1Usd,
+      // V2/Stable is full range; no discrete price range to display
+      priceRangeDisplay: null,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+      feeTier,
+      feeTierBase,
+    }),
+    [
+      currency0,
+      currency1,
+      pool,
+      totalPriceUSD,
+      aprButton,
+      chainId,
+      amount0,
+      amount1,
+      price0Usd,
+      price1Usd,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+      feeTier,
+      feeTierBase,
+    ],
   )
-}
+
+  return <PositionRowDisplay position={position} data={data} expanded={expanded} onToggleExpand={handleToggleExpand} />
+})

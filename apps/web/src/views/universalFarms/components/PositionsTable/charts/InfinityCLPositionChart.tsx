@@ -10,21 +10,8 @@ import type { InfinityCLPositionChartProps } from './types'
 import { ChartContainer } from './ChartContainer.styles'
 import { CHART_HEIGHT } from './types'
 import { PositionChartV2, ChartEntry } from './PositionChartV2'
-
-const FullRangeText = styled(Text)`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textSubtle};
-  text-align: center;
-  padding: 40px 0;
-`
-
-const ErrorText = styled(Text)`
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.failure};
-  text-align: center;
-  padding: 40px 0;
-`
+import { clampTick } from '../../../utils'
+import { ErrorText, FullRangeText } from '../../shared/styled'
 
 /**
  * Infinity CL liquidity distribution chart for the expanded position row.
@@ -55,23 +42,9 @@ export function InfinityCLPositionChart({
   }, [pool?.tickCurrent, propTickCurrent])
 
   // Validate and clamp tick values to prevent TICK invariant errors
-  const MIN_SAFE_TICK = -887272
-  const MAX_SAFE_TICK = 887272
-
-  const safeTickLower = useMemo(() => {
-    if (tickLower === undefined || !Number.isFinite(tickLower)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickLower))
-  }, [tickLower])
-
-  const safeTickUpper = useMemo(() => {
-    if (tickUpper === undefined || !Number.isFinite(tickUpper)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickUpper))
-  }, [tickUpper])
-
-  const safeTickCurrent = useMemo(() => {
-    if (tickCurrent === undefined || !Number.isFinite(tickCurrent)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickCurrent))
-  }, [tickCurrent])
+  const safeTickLower = useMemo(() => clampTick(tickLower), [tickLower])
+  const safeTickUpper = useMemo(() => clampTick(tickUpper), [tickUpper])
+  const safeTickCurrent = useMemo(() => clampTick(tickCurrent), [tickCurrent])
 
   // Fetch tick data from Explorer API (same as PoolDetail page)
   const poolTickData = useInfinityCLPoolTickData(poolId, tickSpacing)
@@ -111,12 +84,7 @@ export function InfinityCLPositionChart({
     }
   }, [poolTickData, hasError])
 
-  const isLoading = !poolTickData
-
-  if (typeof window !== 'undefined') {
-    // eslint-disable-next-line no-console
-    console.log('[InfinityCLPositionChart]', { isLoading, chartDataLength: chartData?.length, chartData, poolTickData })
-  }
+  const isLoading = !poolTickData && !chartData
 
   if (hasError) {
     return (
@@ -134,15 +102,16 @@ export function InfinityCLPositionChart({
     )
   }
 
-  return (
-    <ChartContainer>
-      {isLoading ? (
-        <Skeleton height={CHART_HEIGHT} />
-      ) : chartData &&
-        chartData.length > 0 &&
-        safeTickLower !== undefined &&
-        safeTickUpper !== undefined &&
-        safeTickCurrent !== undefined ? (
+  // Show chart immediately if we have data, otherwise show loading skeleton
+  if (
+    chartData &&
+    chartData.length > 0 &&
+    safeTickLower !== undefined &&
+    safeTickUpper !== undefined &&
+    safeTickCurrent !== undefined
+  ) {
+    return (
+      <ChartContainer>
         <PositionChartV2
           chartData={chartData}
           tickLower={safeTickLower}
@@ -157,9 +126,13 @@ export function InfinityCLPositionChart({
           compact
           height={CHART_HEIGHT}
         />
-      ) : (
-        <ErrorText>{t('Chart display error')}</ErrorText>
-      )}
+      </ChartContainer>
+    )
+  }
+
+  return (
+    <ChartContainer>
+      {isLoading ? <Skeleton height={CHART_HEIGHT} /> : <ErrorText>{t('Chart display error')}</ErrorText>}
     </ChartContainer>
   )
 }

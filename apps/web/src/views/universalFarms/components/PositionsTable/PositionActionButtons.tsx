@@ -1,5 +1,5 @@
 import { Protocol } from '@pancakeswap/farms'
-import { useMemo } from 'react'
+import { useMemo, memo } from 'react'
 import { UnifiedPositionDetail } from 'state/farmsV4/state/accountPositions/type'
 import { UnifiedPoolInfo } from 'state/farmsV4/state/type'
 import { Address } from 'viem'
@@ -13,6 +13,7 @@ import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
 import { PriceRange } from 'views/universalFarms/components'
 import { isSolana } from '@pancakeswap/chains'
+import { V3_FEE_TIER_BASE } from '../../constants'
 
 type PositionActionButtonsProps = {
   position: UnifiedPositionDetail
@@ -27,7 +28,7 @@ type PositionActionButtonsProps = {
   amount1?: any
 }
 
-export function PositionActionButtons({
+export const PositionActionButtons = memo(function PositionActionButtons({
   position,
   pool,
   chainId,
@@ -81,7 +82,7 @@ export function PositionActionButtons({
         removed={removed}
         outOfRange={outOfRange}
         fee={evmPosition.fee}
-        feeTierBase={1_000_000}
+        feeTierBase={V3_FEE_TIER_BASE}
         protocol={evmPosition.protocol}
         isStaked={isStaked ?? false}
         tokenId={tokenId}
@@ -154,4 +155,4 @@ export function PositionActionButtons({
 
   // If no matching protocol, return null
   return null
-}
+})

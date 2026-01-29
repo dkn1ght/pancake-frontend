@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useState, memo, useCallback } from 'react'
 import { TokenInfo } from '@pancakeswap/solana-core-sdk'
 import { NonEVMChainId } from '@pancakeswap/chains'
 import { ZERO_ADDRESS } from '@pancakeswap/swap-sdk-core'
@@ -23,7 +23,7 @@ interface SolanaV3PositionRowProps {
   chainId?: number
 }
 
-export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ position }) => {
+export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = memo(({ position }) => {
   const [expanded, setExpanded] = useState(false)
 
   // Get pool info from Solana
@@ -154,45 +154,63 @@ export const SolanaV3PositionRow: React.FC<SolanaV3PositionRowProps> = ({ positi
   const totalApr = useMemo(() => solanaApr?.apr ?? 0, [solanaApr])
   const hasFarm = useMemo(() => Boolean(poolInfo?.isFarming) || farmApr > 0, [poolInfo?.isFarming, farmApr])
 
+  const handleToggleExpand = useCallback(() => setExpanded((prev) => !prev), [])
+
   // APR button component
   const aprButton = pool ? (
     <SolanaV3PoolPositionAprButton pool={pool} userPosition={position} textProps={{ bold: true }} />
   ) : null
 
   // Build display data
-  const data: PositionDisplayData = {
-    currency0,
-    currency1,
-    removed,
-    outOfRange,
-    pool: pool ?? null,
-    totalPriceUSD,
-    aprButton,
-    hookData: undefined,
-    chainId: NonEVMChainId.SOLANA,
-    earnings,
-    earningsBreakdown,
-    amount0,
-    amount1,
-    price0Usd: currency0Price,
-    price1Usd: currency1Price,
-    priceRangeDisplay,
-    lpApr,
-    farmApr,
-    totalApr,
-    hasFarm,
-    // Fee tier for Solana: convert decimal feeRate to integer representation
-    // e.g., 0.0025 (0.25%) -> 2500, with base SOLANA_FEE_TIER_BASE for proper percentage calculation
-    feeTier: poolInfo?.feeRate ? Math.round(poolInfo.feeRate * SOLANA_FEE_TIER_BASE) : undefined,
-    feeTierBase: SOLANA_FEE_TIER_BASE,
-  }
-
-  return (
-    <PositionRowDisplay
-      position={position}
-      data={data}
-      expanded={expanded}
-      onToggleExpand={() => setExpanded((prev) => !prev)}
-    />
+  const data: PositionDisplayData = useMemo(
+    () => ({
+      currency0,
+      currency1,
+      removed,
+      outOfRange,
+      pool: pool ?? null,
+      totalPriceUSD,
+      aprButton,
+      hookData: undefined,
+      chainId: NonEVMChainId.SOLANA,
+      earnings,
+      earningsBreakdown,
+      amount0,
+      amount1,
+      price0Usd: currency0Price,
+      price1Usd: currency1Price,
+      priceRangeDisplay,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+      // Fee tier for Solana: convert decimal feeRate to integer representation
+      // e.g., 0.0025 (0.25%) -> 2500, with base SOLANA_FEE_TIER_BASE for proper percentage calculation
+      feeTier: poolInfo?.feeRate ? Math.round(poolInfo.feeRate * SOLANA_FEE_TIER_BASE) : undefined,
+      feeTierBase: SOLANA_FEE_TIER_BASE,
+    }),
+    [
+      currency0,
+      currency1,
+      removed,
+      outOfRange,
+      pool,
+      totalPriceUSD,
+      aprButton,
+      earnings,
+      earningsBreakdown,
+      amount0,
+      amount1,
+      currency0Price,
+      currency1Price,
+      priceRangeDisplay,
+      lpApr,
+      farmApr,
+      totalApr,
+      hasFarm,
+      poolInfo?.feeRate,
+    ],
   )
-}
+
+  return <PositionRowDisplay position={position} data={data} expanded={expanded} onToggleExpand={handleToggleExpand} />
+})

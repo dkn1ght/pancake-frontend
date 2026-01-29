@@ -9,21 +9,8 @@ import { useTranslation } from '@pancakeswap/localization'
 import { ChartContainer } from './ChartContainer.styles'
 import { CHART_HEIGHT } from './types'
 import { PositionChartV2, ChartEntry } from './PositionChartV2'
-
-const FullRangeText = styled(Text)`
-  font-size: 14px;
-  font-weight: 600;
-  color: ${({ theme }) => theme.colors.textSubtle};
-  text-align: center;
-  padding: 40px 0;
-`
-
-const ErrorText = styled(Text)`
-  font-size: 14px;
-  color: ${({ theme }) => theme.colors.failure};
-  text-align: center;
-  padding: 40px 0;
-`
+import { clampTick } from '../../../utils'
+import { ErrorText, FullRangeText } from '../../shared/styled'
 
 /** Props for Solana V3 liquidity distribution chart */
 export type SolanaV3PositionChartProps = {
@@ -53,23 +40,9 @@ export function SolanaV3PositionChart({
   const tickCurrent = poolInfo?.tickCurrent ?? 0
 
   // Validate and clamp tick values to prevent TICK invariant errors
-  const MIN_SAFE_TICK = -887272
-  const MAX_SAFE_TICK = 887272
-
-  const safeTickLower = useMemo(() => {
-    if (tickLower === undefined || !Number.isFinite(tickLower)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickLower))
-  }, [tickLower])
-
-  const safeTickUpper = useMemo(() => {
-    if (tickUpper === undefined || !Number.isFinite(tickUpper)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickUpper))
-  }, [tickUpper])
-
-  const safeTickCurrent = useMemo(() => {
-    if (tickCurrent === undefined || !Number.isFinite(tickCurrent)) return 0
-    return Math.max(MIN_SAFE_TICK, Math.min(MAX_SAFE_TICK, tickCurrent))
-  }, [tickCurrent])
+  const safeTickLower = useMemo(() => clampTick(tickLower), [tickLower])
+  const safeTickUpper = useMemo(() => clampTick(tickUpper), [tickUpper])
+  const safeTickCurrent = useMemo(() => clampTick(tickCurrent), [tickCurrent])
 
   // Fetch tick data from Solana API (same as SolanaV3Position page)
   const poolId = poolInfo?.id
@@ -94,18 +67,6 @@ export function SolanaV3PositionChart({
     poolInfo,
   })
 
-  if (typeof window !== 'undefined') {
-    // eslint-disable-next-line no-console
-    console.log('[SolanaV3PositionChart]', {
-      isLoading,
-      chartDataLength: chartData?.length,
-      chartData,
-      tickCurrent,
-      poolInfo,
-      error,
-    })
-  }
-
   if (error) {
     return (
       <ChartContainer>
@@ -122,11 +83,10 @@ export function SolanaV3PositionChart({
     )
   }
 
-  return (
-    <ChartContainer>
-      {isLoading ? (
-        <Skeleton height={CHART_HEIGHT} />
-      ) : chartData && chartData.length > 0 && safeTickLower !== undefined && safeTickUpper !== undefined ? (
+  // Show chart immediately if we have data, otherwise show loading skeleton
+  if (chartData && chartData.length > 0 && safeTickLower !== undefined && safeTickUpper !== undefined) {
+    return (
+      <ChartContainer>
         <PositionChartV2
           chartData={chartData}
           tickLower={safeTickLower}
@@ -141,9 +101,13 @@ export function SolanaV3PositionChart({
           compact
           height={CHART_HEIGHT}
         />
-      ) : (
-        <ErrorText>{t('Chart display error')}</ErrorText>
-      )}
+      </ChartContainer>
+    )
+  }
+
+  return (
+    <ChartContainer>
+      {isLoading ? <Skeleton height={CHART_HEIGHT} /> : <ErrorText>{t('Chart display error')}</ErrorText>}
     </ChartContainer>
   )
 }
