@@ -108,21 +108,16 @@ async function fillTicksAndBins(pools: (InfinityClPool | InfinityBinPool)[]) {
   return [...poolWithTicks, ...poolWithBins]
 }
 
-const fetchInfinityPoolsLight = async (
-  addressA: Address,
-  addressB: Address,
-  chainId: ChainId,
-  type: 'full' | 'light',
-) => {
+const fetchInfinityPoolsLight = async (addressA: Address, addressB: Address, chainId: ChainId) => {
   // NOTE: getInfinityPoolsFromApi replaced
   const call = createAsyncCallWithFallbacks(getInfinityPoolsOnChain, {
     fallbacks: [getInfinityPoolsOnChain],
     fallbackTimeout: 5_000,
   })
-  return call(addressA, addressB, chainId, type)
+  return call(addressA, addressB, chainId)
 }
 const fetchInfinityPools = async (addressA: Address, addressB: Address, chainId: ChainId, type: 'full' | 'light') => {
-  const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId, type)
+  const pools = await fetchInfinityPoolsLight(addressA, addressB, chainId)
 
   const restPools = pools.filter((pool) => pool.type !== PoolType.InfinityStable)
 
@@ -287,7 +282,7 @@ const querySingleTypeLite = async (
     }
     case 'infinityBin':
     case 'infinityCl': {
-      return fetchInfinityPoolsLight(addressA, addressB, chainId, type)
+      return fetchInfinityPoolsLight(addressA, addressB, chainId)
     }
     case 'infinityStable': {
       return fetchInfinityStablePools(addressA, addressB, chainId)
