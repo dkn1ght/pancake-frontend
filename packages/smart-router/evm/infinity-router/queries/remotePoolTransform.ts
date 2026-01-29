@@ -115,6 +115,9 @@ export function parseRemoteInfinityStablePool(remote: RemotePoolInfinityStable) 
     currency1,
     fee: remote.feeTier,
     tickSpacing: 1,
+    // NOTE: amplifier and stableFee are not available in the remote pool yet
+    amplifier: 0,
+    stableFee: 0,
     hooks: remote.hookAddress ? checksumAddress(remote.hookAddress) : undefined,
     poolManager: poolManagerAddress,
     tvlUSD,
