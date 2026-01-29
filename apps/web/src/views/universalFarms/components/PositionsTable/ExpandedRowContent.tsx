@@ -3,18 +3,7 @@ import { getPoolId } from '@pancakeswap/infinity-sdk'
 import { useTranslation } from '@pancakeswap/localization'
 import { UnifiedCurrency } from '@pancakeswap/sdk'
 import { Currency, CurrencyAmount, UnifiedCurrencyAmount } from '@pancakeswap/swap-sdk-core'
-import {
-  AddIcon,
-  Box,
-  Button,
-  Flex,
-  FlexGap,
-  MinusIcon,
-  OpenNewIcon,
-  Skeleton,
-  SwapVertIcon,
-  Text,
-} from '@pancakeswap/uikit'
+import { Box, Button, Flex, FlexGap, OpenNewIcon, Skeleton, SwapVertIcon, Text } from '@pancakeswap/uikit'
 import { formatAmount } from '@pancakeswap/utils/formatInfoNumbers'
 import { formatNumber } from '@pancakeswap/utils/formatNumber'
 import { displayApr } from '@pancakeswap/utils/displayApr'
@@ -23,7 +12,7 @@ import { CHAIN_QUERY_NAME } from 'config/chains'
 import { PERSIST_CHAIN_KEY } from 'config/constants'
 import { $path } from 'next-typesafe-url'
 import { NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
-import { getPoolAddLiquidityLink } from 'utils/getPoolLink'
+import { getPoolAddLiquidityLink, getPoolDetailPageLink } from 'utils/getPoolLink'
 import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
 import { useMemo, useState } from 'react'
 import { useExtraInfinityPositionInfo, useExtraV3PositionInfo } from 'state/farmsV4/hooks'
@@ -39,7 +28,9 @@ import { isInfinityProtocol } from 'utils/protocols'
 import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { BigNumber as BN } from 'bignumber.js'
 import { isSolana } from '@pancakeswap/chains'
+import { useQuery } from '@tanstack/react-query'
 import { PositionChartByProtocol } from './charts'
+import { PositionActionButtons } from './PositionActionButtons'
 
 type FarmRewardInfo = {
   amount: number
@@ -185,10 +176,10 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
   lpApr = 0,
   farmApr = 0,
   totalApr = 0,
-  onAddLiquidity,
-  onRemoveLiquidity,
-  onHarvest,
-  onViewDetails,
+  onAddLiquidity: _onAddLiquidity,
+  onRemoveLiquidity: _onRemoveLiquidity,
+  onHarvest: _onHarvest,
+  onViewDetails: _onViewDetails,
 }) => {
   const { t } = useTranslation()
   const [inverted, setInverted] = useState(false)
@@ -200,9 +191,9 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     chainId,
     poolId,
     tokenId,
-    tickLower,
-    tickUpper,
-    v3Pool,
+    tickLower: _tickLower,
+    tickUpper: _tickUpper,
+    v3Pool: _v3Pool,
     removed,
   } = useExpandedData(position)
 
@@ -270,17 +261,15 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
 
   const earningsHeaderText = earningsDisplay?.header ?? '-'
 
-  const poolDetailUrl = useMemo(() => {
-    if (!pool || !chainId) return undefined
-    const id: string | undefined =
-      'stableSwapAddress' in pool && pool.stableSwapAddress
-        ? pool.stableSwapAddress
-        : pool.lpAddress ?? ('poolId' in pool ? (pool as { poolId?: string }).poolId : undefined)
-    if (!id) return undefined
-    return `/liquidity/pool/${CHAIN_QUERY_NAME[chainId]}/${id}?${PERSIST_CHAIN_KEY}=1`
-  }, [pool, chainId])
+  const { data: poolDetailUrl } = useQuery({
+    queryKey: ['poolDetailUrl', pool],
+    queryFn: () => {
+      if (!pool) return undefined
+      return getPoolDetailPageLink(pool)
+    },
+  })
 
-  const increaseLiquidityUrl = useMemo(() => {
+  const _increaseLiquidityUrl = useMemo(() => {
     if (!chainId || !tokenId) return undefined
     return $path({
       route: '/liquidity/position/[[...positionId]]',
@@ -288,7 +277,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
       // @ts-ignore
       searchParams: { chain: CHAIN_QUERY_NAME[chainId], [PERSIST_CHAIN_KEY]: '1' },
     })
-  }, [pool, chainId, tokenId])
+  }, [chainId, tokenId])
 
   const addLiquidityUrl = useMemo(() => {
     if (!pool || !('token0' in pool && pool.token0)) return undefined
@@ -299,7 +288,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     }
   }, [pool])
 
-  const removeLiquidityUrl = useMemo(() => {
+  const _removeLiquidityUrl = useMemo(() => {
     if (!chainId) return undefined
     if (position.protocol === Protocol.InfinityCLAMM && tokenId != null) {
       return $path({
@@ -322,10 +311,6 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     }
     return undefined
   }, [chainId, position.protocol, tokenId, poolId])
-
-  const showViewDetails = Boolean(onViewDetails ?? poolDetailUrl)
-  const showAddLiquidity = Boolean(onAddLiquidity ?? addLiquidityUrl)
-  const showRemoveLiquidity = Boolean(onRemoveLiquidity ?? removeLiquidityUrl)
 
   return (
     <Container>
@@ -476,9 +461,12 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         </Column>
       </MainContent>
 
+      {/* <pre>{JSON.stringify(pool, null, 2)}</pre>
+      <b>{poolDetailUrl ?? 'NO URL'}</b> */}
+
       {/* Action Buttons */}
       <ActionButtonsContainer>
-        {showViewDetails && poolDetailUrl && (
+        {poolDetailUrl && (
           <Button
             variant="primary60"
             scale="md"
@@ -491,36 +479,20 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
             {t('Full Page')}
           </Button>
         )}
-        {showRemoveLiquidity && removeLiquidityUrl && (
-          <Button
-            variant="primary60"
-            scale="md"
-            as={NextLinkFromReactRouter}
-            to={removeLiquidityUrl}
-            width="48px"
-            p="0"
-          >
-            <MinusIcon width="24px" color="primary60" />
-          </Button>
-        )}
-        {showAddLiquidity && increaseLiquidityUrl && (
-          <Button
-            variant="primary60"
-            scale="md"
-            as={NextLinkFromReactRouter}
-            to={increaseLiquidityUrl}
-            width="48px"
-            p="0"
-          >
-            <AddIcon width="24px" color="primary60" />
-          </Button>
-        )}
-        {onHarvest && hasFarm && (
-          <Button variant="primary" scale="md" onClick={onHarvest}>
-            {t('Harvest')}
-          </Button>
-        )}
-        {showAddLiquidity && addLiquidityUrl && (
+
+        {/* Protocol-specific action buttons */}
+        <PositionActionButtons
+          position={position}
+          pool={pool}
+          chainId={chainId}
+          isFarmLive={hasFarm}
+          isStaked={'isStaked' in position ? position.isStaked : false}
+          removed={removed}
+          totalLiquidityUSD={totalLiquidityUSD}
+          amount0={propAmount0}
+          amount1={propAmount1}
+        />
+        {addLiquidityUrl && (
           <Button variant="primary60Outline" scale="md" as={NextLinkFromReactRouter} to={addLiquidityUrl}>
             {t('New position')}
           </Button>
