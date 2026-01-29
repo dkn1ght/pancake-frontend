@@ -1,11 +1,11 @@
 import { useTranslation } from '@pancakeswap/localization'
 import { Currency, ERC20Token, UnifiedCurrency } from '@pancakeswap/sdk'
-import { AutoRow, Box, Input, PreTitle } from '@pancakeswap/uikit'
+import { AutoRow, Box, PreTitle } from '@pancakeswap/uikit'
 import { CurrencySelectV2 } from 'components/CurrencySelectV2'
 import { CommonBasesType } from 'components/SearchModal/types'
 import { useSelectIdRouteParams } from 'hooks/dynamicRoute/useSelectIdRoute'
-import { useState } from 'react'
-import { Address, Hex, toFunctionSelector } from 'viem'
+import { useEffect } from 'react'
+import { Address, Hex } from 'viem'
 import { useCurrencies } from 'views/CreateLiquidityPool/hooks/useCurrencies'
 import { useFieldSelectCurrencies } from 'views/CreateLiquidityPool/hooks/useFieldSelectCurrencies'
 import { CurrencyField } from 'utils/types'
@@ -42,7 +42,6 @@ export const FieldSelectCurrency = ({
 export const CardCheckRadioGroup = ({ field }: { field: CurrencyField }) => {
   const { t } = useTranslation()
   const { tokenAConfig, tokenBConfig, setTokenAConfig, setTokenBConfig } = useTokenConfig()
-  const [functionSignature, setFunctionSignature] = useState('')
 
   const config = field === CurrencyField.CURRENCY_A ? tokenAConfig : tokenBConfig
   const setConfig = field === CurrencyField.CURRENCY_A ? setTokenAConfig : setTokenBConfig
@@ -56,83 +55,20 @@ export const CardCheckRadioGroup = ({ field }: { field: CurrencyField }) => {
         methodId: NULL_METHOD_ID as Hex,
       }),
     })
-    if (type === TokenType.STANDARD) {
-      setFunctionSignature('')
-    }
   }
 
-  const handleAddressChange = (address: string) => {
-    setConfig({
-      ...config,
-      oracleAddress: (address || ADDRESS_ZERO) as Address,
-    })
-  }
-
-  const handleFunctionSignatureChange = (signature: string) => {
-    setFunctionSignature(signature)
-
-    if (!signature) {
-      setConfig({
-        ...config,
-        methodId: NULL_METHOD_ID as Hex,
-      })
-      return
+  // Temporarily disable Oracle tokens: always enforce Standard config.
+  useEffect(() => {
+    if (config.type !== TokenType.STANDARD) {
+      handleTypeChange(TokenType.STANDARD)
     }
-
-    try {
-      // Convert function signature to method ID using viem
-      const methodId = toFunctionSelector(signature)
-      setConfig({
-        ...config,
-        methodId,
-      })
-    } catch (error) {
-      // If conversion fails, set methodId to empty
-      console.warn('Invalid function signature:', signature, error)
-      setConfig({
-        ...config,
-        methodId: NULL_METHOD_ID as Hex,
-      })
-    }
-  }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.type])
 
   return (
-    <>
-      <AutoRow gap="16px">
-        <CardCheckBox
-          label={t('Standard')}
-          checked={config.type === TokenType.STANDARD}
-          onChange={() => handleTypeChange(TokenType.STANDARD)}
-        />
-        <CardCheckBox
-          label={t('Oracle')}
-          checked={config.type === TokenType.ORACLE}
-          onChange={() => handleTypeChange(TokenType.ORACLE)}
-        />
-      </AutoRow>
-      {config.type === TokenType.ORACLE && (
-        <>
-          <AutoRow gap="8px">
-            <PreTitle textTransform="uppercase">{t('Address')}</PreTitle>
-            <Input
-              type="text"
-              placeholder="0x123..."
-              value={config.oracleAddress === ADDRESS_ZERO ? '' : config.oracleAddress}
-              onChange={(e) => handleAddressChange(e.target.value)}
-            />
-          </AutoRow>
-          <AutoRow gap="8px">
-            <PreTitle textTransform="uppercase">{t('Function')}</PreTitle>
-            <Input
-              type="text"
-              placeholder="ExchangeRate()"
-              value={functionSignature}
-              onChange={(e) => handleFunctionSignatureChange(e.target.value)}
-            />
-          </AutoRow>
-        </>
-      )}
-    </>
+    <AutoRow gap="16px">
+      <CardCheckBox label={t('Standard')} checked={config.type === TokenType.STANDARD} onChange={() => {}} />
+    </AutoRow>
   )
 }
 
