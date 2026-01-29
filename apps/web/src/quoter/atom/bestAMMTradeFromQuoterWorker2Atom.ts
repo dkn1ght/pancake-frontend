@@ -89,8 +89,6 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
         const nativeCurrency = get(nativeCurrencyAtom(currency.chainId))
         const nativeCurrencyUsdPrice = await get(currencyUSDPriceAtom(nativeCurrency))
 
-        const serializedPools = filtered.map(SmartRouter.Transformer.serializePool)
-
         const gasPriceWei = await get(gasPriceWeiAtom(currency?.chainId))
         const quoterConfig = (quoteProvider as ReturnType<typeof SmartRouter.createQuoteProvider>)?.getConfig?.()
         const result = await worker.getBestTrade({
@@ -105,7 +103,7 @@ export const bestAMMTradeFromQuoterWorker2Atom = atomFamily((option: QuoteQuery)
           maxHops: option.maxHops,
           maxSplits,
           poolTypes: getAllowedPoolTypes(option),
-          candidatePools: serializedPools as any,
+          candidatePools: filtered.map(SmartRouter.Transformer.serializePool),
           onChainQuoterGasLimit: quoterConfig?.gasLimit?.toString(),
           quoteCurrencyUsdPrice,
           nativeCurrencyUsdPrice,

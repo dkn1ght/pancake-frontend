@@ -22,7 +22,6 @@ const RemoveLiquidityInfinityStablePage = () => {
 
   const { data: currencies } = useCurrenciesByHookAddress(hookAddress, chainId)
 
-  // TODO: should handle native token with returned Wrapped token
   const currencyIdA = currencies?.currency0
   const currencyIdB = currencies?.currency1
 

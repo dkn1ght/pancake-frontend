@@ -197,7 +197,7 @@ export function serializePool(pool: Pool): SerializedPool {
       id: pool.id,
       poolManager: pool.poolManager,
       fee: pool.fee,
-      amplifier: pool.amplifier,
+      amplifier: pool.amplifier || 0,
       stableFee: pool.stableFee,
       type: PoolType.InfinityStable,
       tickSpacing: pool.tickSpacing,
