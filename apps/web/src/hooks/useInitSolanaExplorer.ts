@@ -3,11 +3,7 @@ import { SOLANA_CHAIN } from 'config/chains'
 import { useAtomValue } from 'jotai'
 import { useEffect } from 'react'
 
-let globalSolanaExplorer: {
-  name: string
-  icon: string
-  host: string
-} = {
+const globalSolanaExplorer = {
   name: SOLANA_CHAIN.blockExplorers.default.name,
   icon: '',
   host: SOLANA_CHAIN.blockExplorers.default.url,
@@ -21,6 +17,6 @@ export function useInitSolanaExplorer() {
   const solanaExplorer = useAtomValue(solanaExplorerAtom)
 
   useEffect(() => {
-    globalSolanaExplorer = solanaExplorer
+    Object.assign(globalSolanaExplorer, solanaExplorer)
   }, [solanaExplorer])
 }
