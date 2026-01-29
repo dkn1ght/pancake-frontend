@@ -4,7 +4,7 @@ import { solanaExplorerAtom } from '@pancakeswap/utils/user'
 import { bsc } from 'wagmi/chains'
 import { chains } from 'utils/wagmi'
 import { useCallback } from 'react'
-import { getBlockExploreName } from 'utils'
+import { getBlockExploreName, getSolExplorerLink } from 'utils'
 
 export function useBlockExploreName(chainIdOverride?: number) {
   const solanaExplorer = useAtomValue(solanaExplorerAtom)
@@ -15,23 +15,6 @@ export function useBlockExploreName(chainIdOverride?: number) {
   }
 
   return getBlockExploreName(chainId)
-}
-
-function getSolExplorerLink(
-  data: string | number | undefined | null,
-  type: 'transaction' | 'token' | 'address' | 'block' | 'countdown' | 'nft',
-  explorerHost: string,
-) {
-  switch (type) {
-    case 'transaction':
-      return `${explorerHost}/tx/${data}`
-    case 'token':
-      return `${explorerHost}/account/${data}`
-    case 'address':
-      return `${explorerHost}/account/${data}`
-    default:
-      throw new Error(`Unsupported Solana explorer type: ${type}`)
-  }
 }
 
 export function useBlockExploreLink() {
@@ -46,6 +29,7 @@ export function useBlockExploreLink() {
       const chainId = chainIdOverride || ChainId.BSC
 
       if (chainId === NonEVMChainId.SOLANA) {
+        if (!data) return solanaExplorer.host
         return getSolExplorerLink(data, type, solanaExplorer.host)
       }
 
