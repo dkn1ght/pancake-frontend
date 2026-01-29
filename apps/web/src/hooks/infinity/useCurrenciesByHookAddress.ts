@@ -37,7 +37,7 @@ export const useCurrenciesByHookAddress = (hookAddress: Hex | Address | undefine
       !isFarmContext &&
       !!chainId &&
       !!hookAddress &&
-      INFINITY_STABLE_SUPPORTED_CHAINS.includes(chainId as InfinitySupportedChains) &&
+      INFINITY_STABLE_SUPPORTED_CHAINS.includes(chainId) &&
       !!publicClient,
   })
 }
