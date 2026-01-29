@@ -26,9 +26,9 @@ function getSolExplorerLink(
     case 'transaction':
       return `${explorerHost}/tx/${data}`
     case 'token':
-      return `${explorerHost}/token/${data}`
+      return `${explorerHost}/account/${data}`
     case 'address':
-      return `${explorerHost}/address/${data}`
+      return `${explorerHost}/account/${data}`
     default:
       throw new Error(`Unsupported Solana explorer type: ${type}`)
   }
