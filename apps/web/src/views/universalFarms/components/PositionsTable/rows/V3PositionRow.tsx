@@ -98,7 +98,7 @@ export const V3PositionRow: React.FC<V3PositionRowProps> = ({ position, chainId 
   const earnings = useMemo(() => {
     const lpFeesUSD = (earningsBreakdown?.fee0USD || 0) + (earningsBreakdown?.fee1USD || 0)
     const totalUSD = (v3Earnings.earningsBusd || 0) + lpFeesUSD
-    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
+    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '$0'
     return { display }
   }, [v3Earnings, earningsBreakdown])
 

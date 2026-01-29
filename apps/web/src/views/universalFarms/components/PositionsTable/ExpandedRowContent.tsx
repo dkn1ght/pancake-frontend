@@ -245,7 +245,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
         (propEarningsBreakdown.fee1USD ?? 0) +
         (propEarningsBreakdown.farmRewardsUSD ?? 0)
       return {
-        header: propEarnings?.display ?? formatDollarAmount(total),
+        header: propEarnings?.display ?? (total > 0 ? formatDollarAmount(total) : '$0'),
         fee0Amount: propEarningsBreakdown.fee0Amount ?? 0,
         fee1Amount: propEarningsBreakdown.fee1Amount ?? 0,
         fee0USD: propEarningsBreakdown.fee0USD ?? 0,
@@ -259,7 +259,7 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = ({
     return null
   }, [propEarningsBreakdown, propEarnings])
 
-  const earningsHeaderText = earningsDisplay?.header ?? '-'
+  const earningsHeaderText = earningsDisplay?.header ?? '$0'
 
   const { data: poolDetailUrl } = useQuery({
     queryKey: ['poolDetailUrl', pool],

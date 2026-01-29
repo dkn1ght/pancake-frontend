@@ -127,7 +127,7 @@ export const InfinityBinPositionRow: React.FC<InfinityBinPositionRowProps> = ({
       typeof infinityBinEarnings.data?.rewardsUSD === 'number' && infinityBinEarnings.data.rewardsUSD > 0
         ? infinityBinEarnings.data.rewardsUSD
         : null
-    const display = usd ? `~${formatDollarAmount(usd)}` : '-'
+    const display = usd ? `~${formatDollarAmount(usd)}` : '$0'
     return { display }
   }, [infinityBinEarnings.data])
 

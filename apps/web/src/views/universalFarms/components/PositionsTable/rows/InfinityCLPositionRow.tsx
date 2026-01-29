@@ -135,7 +135,7 @@ export const InfinityCLPositionRow: React.FC<InfinityCLPositionRowProps> = ({
       .toNumber()
     const farmRewardsUSD = infinityCLEarnings.data?.rewardsUSD || 0
     const totalUSD = BN(lpFeesUSD).plus(farmRewardsUSD).toNumber()
-    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
+    const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '$0'
     return { display }
   }, [infinityCLFees, infinityCLEarnings.data, price0Usd, price1Usd])
 
