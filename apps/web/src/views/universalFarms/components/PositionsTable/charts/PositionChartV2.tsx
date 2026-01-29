@@ -179,7 +179,7 @@ export const PositionChartV2: React.FC<PositionChartV2Props> = ({
           barCategoryGap={0}
           barGap={0}
           margin={{
-            top: compact ? 10 : 20,
+            top: compact ? 20 : 30,
             right: 0,
             left: 0,
             bottom: compact ? 4 : 8,
