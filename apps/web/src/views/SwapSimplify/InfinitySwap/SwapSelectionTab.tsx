@@ -77,7 +77,6 @@ export const SwapSelection = ({
   swapType: SwapType
   withToolkit?: boolean
   style?: React.CSSProperties
-  outputChainId?: number
 }) => {
   const { t } = useTranslation()
   const router = useRouter()
