@@ -10,10 +10,20 @@ import { MerklTag } from 'components/Merkl/MerklTag'
 import { IncentraTag } from 'components/Incentra/IncentraTag'
 import { useHookByPoolId } from 'hooks/infinity/useHooksList'
 import { usePoolById } from 'hooks/infinity/usePool'
+import { useUnclaimedFarmRewardsUSDByPoolId, useUnclaimedFarmRewardsUSDByTokenId } from 'hooks/infinity/useFarmReward'
+import { useFeesEarnedUSD } from 'hooks/infinity/useFeesEarned'
 import { useUnifiedTokenUsdPrice } from 'hooks/useUnifiedTokenUsdPrice'
+import { useCurrencyUsdPrice } from 'hooks/useCurrencyUsdPrice'
+import { useV3PositionFees } from 'hooks/v3/useV3PositionFees'
+import { useV3CakeEarning } from 'views/universalFarms/hooks/useCakeEarning'
+import { useSolanaV3RewardInfoFromSimulation } from 'views/universalFarms/hooks/useSolanaV3RewardInfoFromSimulation'
+import dayjs from 'dayjs'
 import { useTranslation } from '@pancakeswap/localization'
 import { BigNumber as BN } from 'bignumber.js'
 import { CurrencyAmount, ZERO_ADDRESS } from '@pancakeswap/swap-sdk-core'
+import { formatDollarAmount } from 'views/V3Info/utils/numbers'
+import { Currency } from '@pancakeswap/sdk'
+import { useAccount } from 'wagmi'
 import { getLiquidityDetailURL } from 'config/constants/liquidity'
 import { useRouter } from 'next/router'
 import React, { useCallback, useMemo, useState, useEffect } from 'react'
@@ -178,6 +188,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     isStaked,
     isFarmLive,
     priceRangeDisplay: evmPriceRangeDisplay,
+    earnings,
   } = usePositionData({
     position,
     poolLength,
@@ -279,7 +290,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
         </CardHeader>
 
         <CardBody>
-          {/* Info row: Liquidity | APR */}
+          {/* Info row: Liquidity | Earnings | APR */}
           <InfoRow>
             <InfoColumn>
               <InfoLabel>{t('Liquidity')}</InfoLabel>
@@ -290,6 +301,11 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
                   showFullDigitsTooltip={false}
                 />
               </InfoValue>
+            </InfoColumn>
+
+            <InfoColumn $align="center">
+              <InfoLabel>{t('Earnings')}</InfoLabel>
+              <InfoValue>{earnings?.display ?? '-'}</InfoValue>
             </InfoColumn>
 
             <InfoColumn $align="right">
@@ -404,6 +420,7 @@ function usePositionData({
 }) {
   const chainId = getPositionChainId(position)
   const isSolanaPosition = isSolana(chainId)
+  const { address } = useAccount()
 
   // Pool ID resolution (needed early for usePoolById)
   const infinityPoolId = useMemo(() => {
@@ -672,6 +689,147 @@ function usePositionData({
       .toNumber()
   }, [currency0Price, currency1Price, amount0, amount1])
 
+  // Earnings calculation per protocol
+  // Infinity CL earnings
+  const infinityCLEarnings = useUnclaimedFarmRewardsUSDByTokenId({
+    chainId: position.protocol === Protocol.InfinityCLAMM ? chainId : undefined,
+    tokenId:
+      position.protocol === Protocol.InfinityCLAMM && 'tokenId' in position
+        ? (position as InfinityCLPositionDetail).tokenId
+        : undefined,
+    poolId: position.protocol === Protocol.InfinityCLAMM ? infinityPoolId : undefined,
+    address,
+    timestamp: dayjs().startOf('hour').unix(),
+  })
+
+  const infinityCLFees = useFeesEarnedUSD({
+    currency0: position.protocol === Protocol.InfinityCLAMM ? (currency0 as Currency | undefined) : undefined,
+    currency1: position.protocol === Protocol.InfinityCLAMM ? (currency1 as Currency | undefined) : undefined,
+    tokenId:
+      position.protocol === Protocol.InfinityCLAMM && 'tokenId' in position
+        ? (position as InfinityCLPositionDetail).tokenId
+        : undefined,
+    poolId: position.protocol === Protocol.InfinityCLAMM ? infinityPoolId : undefined,
+    tickLower:
+      position.protocol === Protocol.InfinityCLAMM && 'tickLower' in position
+        ? (position as InfinityCLPositionDetail).tickLower
+        : undefined,
+    tickUpper:
+      position.protocol === Protocol.InfinityCLAMM && 'tickUpper' in position
+        ? (position as InfinityCLPositionDetail).tickUpper
+        : undefined,
+    enabled: position.protocol === Protocol.InfinityCLAMM && !removed,
+  })
+
+  // Infinity BIN earnings
+  const infinityBinEarnings = useUnclaimedFarmRewardsUSDByPoolId({
+    chainId: position.protocol === Protocol.InfinityBIN ? chainId : undefined,
+    poolId: position.protocol === Protocol.InfinityBIN ? infinityPoolId : undefined,
+    address,
+    timestamp: dayjs().startOf('hour').unix(),
+  })
+
+  // V3 earnings
+  const isEVMV3 = position.protocol === Protocol.V3 && !isSolanaPosition
+  const v3Earnings = useV3CakeEarning(
+    isEVMV3 && 'tokenId' in position ? [(position as PositionDetail).tokenId] : [],
+    chainId, // Always pass chainId, hook will handle empty tokenIds array
+  )
+
+  // V3 LP fees
+  const poolForFees = isEVMV3 ? v3Info.pool ?? evmV3Pool : undefined
+  const [feeValue0, feeValue1] = useV3PositionFees(
+    poolForFees as any,
+    isEVMV3 && 'tokenId' in position ? (position as PositionDetail).tokenId : undefined,
+    false,
+    isEVMV3 && !removed,
+  )
+
+  // Get price in USD for V3 fees calculation
+  const evmCurrency0 = currency0 as unknown as Currency
+  const evmCurrency1 = currency1 as unknown as Currency
+  const { data: price0Usd } = useCurrencyUsdPrice(evmCurrency0, {
+    enabled: Boolean(evmCurrency0 && (position.protocol === Protocol.V3 || isInfinityProtocol(position.protocol))),
+  })
+  const { data: price1Usd } = useCurrencyUsdPrice(evmCurrency1, {
+    enabled: Boolean(evmCurrency1 && (position.protocol === Protocol.V3 || isInfinityProtocol(position.protocol))),
+  })
+
+  // Solana V3 earnings
+  const isSolanaV3 = isSolanaPosition && position.protocol === Protocol.V3 && 'poolId' in position
+  // We must call hooks unconditionally
+  const solanaRewardInfo = useSolanaV3RewardInfoFromSimulation({
+    poolInfo: isSolanaV3 && solanaPool ? (solanaPool as SolanaV3PoolInfo) : undefined,
+    position: isSolanaV3 ? (position as SolanaV3PositionDetail) : ({} as SolanaV3PositionDetail),
+  })
+
+  // Calculate earnings display
+  const earnings = useMemo(() => {
+    // V2/Stable - no earnings
+    if (position.protocol === Protocol.V2 || position.protocol === Protocol.STABLE) {
+      return null
+    }
+
+    // Solana V3
+    if (isSolanaPosition && position.protocol === Protocol.V3) {
+      const totalUSD = solanaRewardInfo.totalPendingYield ? solanaRewardInfo.totalPendingYield.toNumber() : 0
+      const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '-'
+      return { display }
+    }
+
+    // Infinity CL
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      const fee0Amount = infinityCLFees.feeAmount0 ? BN(infinityCLFees.feeAmount0.toExact()).toNumber() : 0
+      const fee1Amount = infinityCLFees.feeAmount1 ? BN(infinityCLFees.feeAmount1.toExact()).toNumber() : 0
+      const fee0USD = fee0Amount > 0 && price0Usd != null ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+      const fee1USD = fee1Amount > 0 && price1Usd != null ? BN(fee1Amount).times(price1Usd).toNumber() : 0
+      const lpFeesUSD = fee0USD + fee1USD
+      const farmRewardsUSD =
+        infinityCLEarnings.data?.rewardsUSD && infinityCLEarnings.data.rewardsUSD > 0
+          ? infinityCLEarnings.data.rewardsUSD
+          : 0
+      const totalUSD = lpFeesUSD + farmRewardsUSD
+      const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '$0'
+      return { display }
+    }
+
+    // Infinity BIN
+    if (position.protocol === Protocol.InfinityBIN) {
+      const usd =
+        typeof infinityBinEarnings.data?.rewardsUSD === 'number' && infinityBinEarnings.data.rewardsUSD > 0
+          ? infinityBinEarnings.data.rewardsUSD
+          : null
+      const display = usd ? `~${formatDollarAmount(usd)}` : '$0'
+      return { display }
+    }
+
+    // V3 EVM
+    if (position.protocol === Protocol.V3) {
+      const fee0Amount = feeValue0 ? BN(feeValue0.toExact()).toNumber() : 0
+      const fee1Amount = feeValue1 ? BN(feeValue1.toExact()).toNumber() : 0
+      const fee0USD = price0Usd && feeValue0 ? BN(fee0Amount).times(price0Usd).toNumber() : 0
+      const fee1USD = price1Usd && feeValue1 ? BN(fee1Amount).times(price1Usd).toNumber() : 0
+      const lpFeesUSD = fee0USD + fee1USD
+      const totalUSD = (v3Earnings.earningsBusd || 0) + lpFeesUSD
+      const display = totalUSD > 0 ? `~${formatDollarAmount(totalUSD)}` : '$0'
+      return { display }
+    }
+
+    return null
+  }, [
+    position.protocol,
+    isSolanaPosition,
+    solanaRewardInfo,
+    infinityCLEarnings,
+    infinityCLFees,
+    infinityBinEarnings,
+    v3Earnings,
+    feeValue0,
+    feeValue1,
+    price0Usd,
+    price1Usd,
+  ])
+
   // Link to detail page
   const link = useMemo(() => {
     if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
@@ -886,5 +1044,6 @@ function usePositionData({
     isStaked,
     isFarmLive,
     priceRangeDisplay,
+    earnings,
   }
 }
