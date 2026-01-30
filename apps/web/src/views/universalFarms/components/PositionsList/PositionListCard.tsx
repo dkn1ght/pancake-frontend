@@ -329,6 +329,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
                   outOfRange={outOfRange}
                   removed={removed}
                   showPercentages={priceRangeDisplay.showPercentages}
+                  maxWidth="100%"
                 />
               ) : (
                 <Text fontSize="12px" color="textSubtle">
