@@ -9,13 +9,20 @@ import { RangeTag } from 'components/RangeTag'
 import { MerklTag } from 'components/Merkl/MerklTag'
 import { IncentraTag } from 'components/Incentra/IncentraTag'
 import { useHookByPoolId } from 'hooks/infinity/useHooksList'
+import { usePoolById } from 'hooks/infinity/usePool'
 import { useUnifiedTokenUsdPrice } from 'hooks/useUnifiedTokenUsdPrice'
 import { useTranslation } from '@pancakeswap/localization'
 import { BigNumber as BN } from 'bignumber.js'
+import { CurrencyAmount, ZERO_ADDRESS } from '@pancakeswap/swap-sdk-core'
 import { getLiquidityDetailURL } from 'config/constants/liquidity'
 import { useRouter } from 'next/router'
 import { useCallback, useMemo } from 'react'
-import { useExtraInfinityPositionInfo, useExtraV3PositionInfo, usePoolInfo } from 'state/farmsV4/hooks'
+import {
+  useExtraInfinityPositionInfo,
+  useExtraV3PositionInfo,
+  usePoolInfo,
+  getPoolAddressByToken,
+} from 'state/farmsV4/hooks'
 import {
   InfinityBinPositionDetail,
   InfinityCLPositionDetail,
@@ -25,21 +32,23 @@ import {
   StableLPDetail,
   SolanaV3PositionDetail,
 } from 'state/farmsV4/state/accountPositions/type'
-import { InfinityPoolInfo, type PoolInfo, V2PoolInfo, StablePoolInfo } from 'state/farmsV4/state/type'
+import { InfinityPoolInfo, type PoolInfo, V2PoolInfo, StablePoolInfo, SolanaV3PoolInfo } from 'state/farmsV4/state/type'
 import { isInfinityProtocol } from 'utils/protocols'
 import styled from 'styled-components'
-import { isSolana } from '@pancakeswap/chains'
-import { v2Fee } from 'views/PoolDetail/hooks/useStablePoolFee'
+import { isSolana, NonEVMChainId } from '@pancakeswap/chains'
+import { TokenInfo } from '@pancakeswap/solana-core-sdk'
+import { convertRawTokenInfoIntoSPLToken } from 'config/solana-list'
+import { useSolanaV3Pool } from 'state/pools/solana'
+import { SOLANA_FEE_TIER_BASE } from 'utils/normalizeSolanaPoolInfo'
 import {
   InfinityCLPoolPositionAprButton,
   InfinityBinPoolPositionAprButton,
   V3PoolPositionAprButton,
   V2PoolPositionAprButton,
+  SolanaV3PoolPositionAprButton,
   PoolGlobalAprButton,
 } from '../PoolAprButton'
-import { InfinityPositionActions } from '../PositionActions/InfinityPositionActions'
-import { V3PositionActions } from '../PositionActions/V3PositionActions'
-import { V2PositionActions } from '../PositionActions/V2PositionActions'
+import { PositionActionButtons } from '../PositionsTable/PositionActionButtons'
 import { V2_FEE_TIER_BASE, V2_FEE_TIER, V3_FEE_TIER_BASE } from '../../constants'
 
 type PositionListCardProps = {
@@ -80,19 +89,36 @@ const CardBody = styled(Flex)`
 
 const InfoRow = styled(Flex)`
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px;
+`
+
+const InfoColumn = styled(Flex)<{ $align?: 'left' | 'center' | 'right' }>`
+  flex-direction: column;
+  gap: 2px;
+  align-items: ${({ $align }) => ($align === 'right' ? 'flex-end' : $align === 'center' ? 'center' : 'flex-start')};
 `
 
 const InfoLabel = styled(Text)`
   font-size: 12px;
-  color: ${({ theme }) => theme.colors.textSubtle};
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.secondary};
+  text-transform: uppercase;
+  letter-spacing: 0.24px;
+`
+
+const InfoValue = styled(Text)`
+  font-size: 14px;
+  font-weight: 600;
+  color: ${({ theme }) => theme.colors.text};
 `
 
 const ActionsRow = styled(Flex)`
+  flex-direction: column;
   gap: 8px;
   padding-top: 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.cardBorder};
-  flex-wrap: wrap;
 `
 
 export const PositionListCard: React.FC<PositionListCardProps> = ({ position, poolLength, allInfinityPositions }) => {
@@ -106,12 +132,15 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     pool,
     totalPriceUSD,
     aprButton,
-    actions,
     link,
     hookData,
     chainId,
     feeTier,
     feeTierBase,
+    amount0,
+    amount1,
+    isStaked,
+    isFarmLive,
   } = usePositionData({
     position,
     poolLength,
@@ -139,7 +168,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
             />
           ) : null}
           <PoolInfo>
-            <FlexGap alignItems="center" gap="8px">
+            <FlexGap alignItems="center" gap="8px" flexWrap="wrap">
               {currency0 && currency1 ? (
                 <>
                   <Text bold fontSize="16px">
@@ -184,17 +213,36 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
       </CardHeader>
 
       <CardBody>
+        {/* 3-column info row: Liquidity | Earnings | APR */}
         <InfoRow>
-          <InfoLabel>{t('Deposit')}</InfoLabel>
-          <FiatNumberDisplay value={totalPriceUSD} style={{ fontSize: '14px', fontWeight: 600 }} />
+          <InfoColumn>
+            <InfoLabel>{t('Liquidity')}</InfoLabel>
+            <InfoValue>
+              <FiatNumberDisplay value={totalPriceUSD} style={{ fontSize: '14px', fontWeight: 600 }} />
+            </InfoValue>
+          </InfoColumn>
+
+          <InfoColumn $align="right">
+            <InfoLabel>{t('APR')}</InfoLabel>
+            {aprButton}
+          </InfoColumn>
         </InfoRow>
 
-        <InfoRow>
-          <InfoLabel>{t('APR')}</InfoLabel>
-          {aprButton}
-        </InfoRow>
-
-        {actions && <ActionsRow onClick={(e) => e.stopPropagation()}>{actions}</ActionsRow>}
+        {/* Action buttons using unified PositionActionButtons component */}
+        <ActionsRow onClick={(e) => e.stopPropagation()}>
+          <PositionActionButtons
+            position={position}
+            pool={pool}
+            chainId={chainId}
+            isFarmLive={isFarmLive}
+            isStaked={isStaked}
+            removed={removed}
+            outOfRange={outOfRange}
+            totalLiquidityUSD={totalPriceUSD}
+            amount0={amount0}
+            amount1={amount1}
+          />
+        </ActionsRow>
       </CardBody>
     </Card>
   )
@@ -223,16 +271,58 @@ function usePositionData({
   allInfinityPositions?: any[]
 }) {
   const chainId = getPositionChainId(position)
-  const infinityInfo = useExtraInfinityPositionInfo(
-    isInfinityProtocol(position.protocol) ? (position as InfinityCLPositionDetail) : undefined,
-  )
-  const v3Info = useExtraV3PositionInfo(position.protocol === Protocol.V3 ? (position as PositionDetail) : undefined)
+  const isSolanaPosition = isSolana(chainId)
 
+  // Pool ID resolution (needed early for usePoolById)
+  const infinityPoolId = useMemo(() => {
+    if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
+      const infinityPos = position as InfinityCLPositionDetail | InfinityBinPositionDetail
+      if (infinityPos.poolKey) {
+        return getPoolId(infinityPos.poolKey)
+      }
+      if ('poolId' in infinityPos && infinityPos.poolId) {
+        return infinityPos.poolId
+      }
+    }
+    return undefined
+  }, [position])
+
+  // Use usePoolById for Infinity positions (works for both CL and BIN)
+  const [, infinityCLPool] = usePoolById<'CL'>(
+    position.protocol === Protocol.InfinityCLAMM ? (infinityPoolId as `0x${string}`) : undefined,
+    chainId,
+  )
+  const [, infinityBinPool] = usePoolById<'Bin'>(
+    position.protocol === Protocol.InfinityBIN ? (infinityPoolId as `0x${string}`) : undefined,
+    chainId,
+  )
+
+  // Only use useExtraInfinityPositionInfo for CL positions (it doesn't work for BIN)
+  const infinityInfo = useExtraInfinityPositionInfo(
+    position.protocol === Protocol.InfinityCLAMM ? (position as InfinityCLPositionDetail) : undefined,
+  )
+  const v3Info = useExtraV3PositionInfo(
+    position.protocol === Protocol.V3 && !isSolanaPosition ? (position as PositionDetail) : undefined,
+  )
+
+  // Solana V3 pool data
+  const solanaPoolId =
+    isSolanaPosition && 'poolId' in position ? (position as SolanaV3PositionDetail).poolId.toBase58() : undefined
+  const solanaPoolInfo = useSolanaV3Pool(solanaPoolId)
+
+  // Currency resolution
   const currency0 = useMemo(() => {
-    if (infinityInfo.currency0) return infinityInfo.currency0
+    // Infinity CL - from hook or pool
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      return infinityInfo.currency0 || infinityCLPool?.token0
+    }
+    // Infinity BIN - from pool
+    if (position.protocol === Protocol.InfinityBIN) {
+      return infinityBinPool?.token0
+    }
     if (v3Info.currency0) return v3Info.currency0
-    if (isSolana(chainId) && 'token0' in position) {
-      return (position as SolanaV3PositionDetail).token0
+    if (isSolanaPosition && solanaPoolInfo?.mintA) {
+      return convertRawTokenInfoIntoSPLToken(solanaPoolInfo.mintA as TokenInfo)
     }
     if (position.protocol === Protocol.V2 && 'pair' in position) {
       return unwrappedToken((position as V2LPDetail).pair.token0)
@@ -241,13 +331,28 @@ function usePositionData({
       return (position as StableLPDetail).pair.token0
     }
     return undefined
-  }, [infinityInfo.currency0, v3Info.currency0, position, chainId])
+  }, [
+    infinityInfo.currency0,
+    infinityCLPool,
+    infinityBinPool,
+    v3Info.currency0,
+    position,
+    isSolanaPosition,
+    solanaPoolInfo,
+  ])
 
   const currency1 = useMemo(() => {
-    if (infinityInfo.currency1) return infinityInfo.currency1
+    // Infinity CL - from hook or pool
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      return infinityInfo.currency1 || infinityCLPool?.token1
+    }
+    // Infinity BIN - from pool
+    if (position.protocol === Protocol.InfinityBIN) {
+      return infinityBinPool?.token1
+    }
     if (v3Info.currency1) return v3Info.currency1
-    if (isSolana(chainId) && 'token1' in position) {
-      return (position as SolanaV3PositionDetail).token1
+    if (isSolanaPosition && solanaPoolInfo?.mintB) {
+      return convertRawTokenInfoIntoSPLToken(solanaPoolInfo.mintB as TokenInfo)
     }
     if (position.protocol === Protocol.V2 && 'pair' in position) {
       return unwrappedToken((position as V2LPDetail).pair.token1)
@@ -256,17 +361,52 @@ function usePositionData({
       return (position as StableLPDetail).pair.token1
     }
     return undefined
-  }, [infinityInfo.currency1, v3Info.currency1, position, chainId])
+  }, [
+    infinityInfo.currency1,
+    infinityCLPool,
+    infinityBinPool,
+    v3Info.currency1,
+    position,
+    isSolanaPosition,
+    solanaPoolInfo,
+  ])
 
-  const removed = infinityInfo.removed || v3Info.removed || false
+  // Position status
+  const removed = useMemo(() => {
+    // Infinity CL
+    if (position.protocol === Protocol.InfinityCLAMM && infinityInfo.removed) return true
+    // Infinity BIN - check if reserveX and reserveY are both 0 or undefined
+    if (position.protocol === Protocol.InfinityBIN) {
+      const binPos = position as InfinityBinPositionDetail
+      const hasLiquidity =
+        (binPos.reserveX && BigInt(binPos.reserveX) > 0n) || (binPos.reserveY && BigInt(binPos.reserveY) > 0n)
+      return !hasLiquidity
+    }
+    if (v3Info.removed) return true
+    if (isSolanaPosition && 'liquidity' in position) {
+      return (position as SolanaV3PositionDetail).liquidity.isZero()
+    }
+    return false
+  }, [infinityInfo.removed, v3Info.removed, isSolanaPosition, position])
+
   const outOfRange = infinityInfo.outOfRange || v3Info.outOfRange || false
 
+  // Pool ID resolution (non-infinity pools)
   const poolId = useMemo(() => {
+    // Infinity pools already handled by infinityPoolId
     if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
-      const { poolKey } = position as InfinityCLPositionDetail | InfinityBinPositionDetail
-      if (poolKey) {
-        return getPoolId(poolKey)
-      }
+      return infinityPoolId
+    }
+    // V3 EVM positions - calculate pool address from token addresses and fee
+    if (
+      position.protocol === Protocol.V3 &&
+      !isSolanaPosition &&
+      'token0' in position &&
+      'token1' in position &&
+      'fee' in position
+    ) {
+      const v3Pos = position as PositionDetail
+      return getPoolAddressByToken(chainId, v3Pos.token0, v3Pos.token1, v3Pos.fee)
     }
     if (position.protocol === Protocol.V2 && 'pair' in position) {
       return (position as V2LPDetail).pair.liquidityToken.address
@@ -275,20 +415,84 @@ function usePositionData({
       return (position as StableLPDetail).pair.stableSwapAddress
     }
     return undefined
-  }, [position])
+  }, [position, isSolanaPosition, chainId, infinityPoolId])
 
-  const pool = usePoolInfo({
-    poolAddress: poolId,
-    chainId,
+  // Pool info (EVM only - Solana uses solanaPoolInfo)
+  const evmPoolInfo = usePoolInfo({
+    poolAddress: isSolanaPosition ? undefined : poolId,
+    chainId: isSolanaPosition ? undefined : chainId,
   })
+
+  // Build Solana V3 pool object
+  const solanaPool = useMemo((): SolanaV3PoolInfo | undefined => {
+    if (!isSolanaPosition || !currency0 || !currency1 || !solanaPoolInfo) {
+      return undefined
+    }
+    const solanaPos = position as SolanaV3PositionDetail
+    return {
+      pid: 0,
+      nftMint: solanaPos.nftMint,
+      lpAddress: ZERO_ADDRESS,
+      protocol: Protocol.V3,
+      token0: currency0,
+      token1: currency1,
+      feeTier: Math.round(solanaPoolInfo.feeRate * SOLANA_FEE_TIER_BASE),
+      feeTierBase: SOLANA_FEE_TIER_BASE,
+      isFarming: solanaPoolInfo.isFarming ?? false,
+      poolId: solanaPos.poolId.toBase58(),
+      liquidity: BigInt(solanaPos.liquidity.toString()),
+      chainId: NonEVMChainId.SOLANA,
+      tvlUsd: solanaPoolInfo.tvl.toString() as `${number}`,
+      rawPool: solanaPoolInfo,
+    }
+  }, [isSolanaPosition, currency0, currency1, solanaPoolInfo, position])
+
+  // Build EVM V3 pool object with tokens (usePoolInfo may not have token0/token1 populated)
+  const evmV3Pool = useMemo((): PoolInfo | undefined => {
+    if (isSolanaPosition || position.protocol !== Protocol.V3) return undefined
+    if (!currency0 || !currency1 || !poolId) return undefined
+
+    const v3Pos = position as PositionDetail
+    // If evmPoolInfo exists and has tokens, use it; otherwise build minimal pool
+    if (evmPoolInfo && evmPoolInfo.token0 && evmPoolInfo.token1) {
+      return evmPoolInfo as PoolInfo
+    }
+    return {
+      chainId,
+      lpAddress: poolId,
+      token0: currency0,
+      token1: currency1,
+      protocol: Protocol.V3,
+      feeTier: v3Pos.fee,
+      pid: evmPoolInfo?.pid,
+    } as PoolInfo
+  }, [isSolanaPosition, position, currency0, currency1, poolId, chainId, evmPoolInfo])
+
+  // Unified pool
+  const pool = useMemo(() => {
+    if (isSolanaPosition) return solanaPool
+    if (position.protocol === Protocol.V3) return evmV3Pool
+    return evmPoolInfo
+  }, [isSolanaPosition, position.protocol, solanaPool, evmV3Pool, evmPoolInfo])
 
   const hookData = useHookByPoolId(
     chainId,
     isInfinityProtocol(position.protocol) ? (pool as InfinityPoolInfo)?.poolId : undefined,
   )
 
+  // Amounts
   const amount0 = useMemo(() => {
-    if (infinityInfo.amount0) return infinityInfo.amount0
+    // Infinity CL - from hook
+    if (position.protocol === Protocol.InfinityCLAMM && infinityInfo.amount0) {
+      return infinityInfo.amount0
+    }
+    // Infinity BIN - from reserveX
+    if (position.protocol === Protocol.InfinityBIN && infinityBinPool?.token0) {
+      const binPos = position as InfinityBinPositionDetail
+      if (binPos.reserveX) {
+        return CurrencyAmount.fromRawAmount(infinityBinPool.token0, binPos.reserveX)
+      }
+    }
     if (v3Info.position?.amount0) return v3Info.position.amount0
     if (position.protocol === Protocol.V2 && 'nativeDeposited0' in position) {
       const v2Pos = position as V2LPDetail
@@ -299,10 +503,20 @@ function usePositionData({
       return stablePos.isStaked ? stablePos.farmingDeposited0 : stablePos.nativeDeposited0
     }
     return undefined
-  }, [infinityInfo.amount0, v3Info.position?.amount0, position])
+  }, [infinityInfo.amount0, infinityBinPool, v3Info.position?.amount0, position])
 
   const amount1 = useMemo(() => {
-    if (infinityInfo.amount1) return infinityInfo.amount1
+    // Infinity CL - from hook
+    if (position.protocol === Protocol.InfinityCLAMM && infinityInfo.amount1) {
+      return infinityInfo.amount1
+    }
+    // Infinity BIN - from reserveY
+    if (position.protocol === Protocol.InfinityBIN && infinityBinPool?.token1) {
+      const binPos = position as InfinityBinPositionDetail
+      if (binPos.reserveY) {
+        return CurrencyAmount.fromRawAmount(infinityBinPool.token1, binPos.reserveY)
+      }
+    }
     if (v3Info.position?.amount1) return v3Info.position.amount1
     if (position.protocol === Protocol.V2 && 'nativeDeposited1' in position) {
       const v2Pos = position as V2LPDetail
@@ -313,7 +527,7 @@ function usePositionData({
       return stablePos.isStaked ? stablePos.farmingDeposited1 : stablePos.nativeDeposited1
     }
     return undefined
-  }, [infinityInfo.amount1, v3Info.position?.amount1, position])
+  }, [infinityInfo.amount1, infinityBinPool, v3Info.position?.amount1, position])
 
   // Use unified token price hooks for both EVM and Solana
   const { data: currency0Price } = useUnifiedTokenUsdPrice(currency0, Boolean(currency0))
@@ -326,6 +540,7 @@ function usePositionData({
       .toNumber()
   }, [currency0Price, currency1Price, amount0, amount1])
 
+  // Link to detail page
   const link = useMemo(() => {
     if (position.protocol === Protocol.InfinityCLAMM || position.protocol === Protocol.InfinityBIN) {
       return getLiquidityDetailURL({
@@ -335,14 +550,22 @@ function usePositionData({
         protocol: position.protocol,
       })
     }
-    if (position.protocol === Protocol.V3 && 'tokenId' in position) {
-      return `/liquidity/${position.tokenId}`
+    if (position.protocol === Protocol.V3) {
+      if (isSolanaPosition && solanaPool) {
+        const solanaPos = position as SolanaV3PositionDetail
+        return `/liquidity/position/v3/solana/${solanaPool.poolId}/${solanaPos.nftMint.toBase58()}`
+      }
+      if ('tokenId' in position) {
+        return `/liquidity/${position.tokenId}`
+      }
     }
     return undefined
-  }, [position, poolId, chainId])
+  }, [position, poolId, chainId, isSolanaPosition, solanaPool])
 
   // Type guards
-  const isInfinityPool = (p: PoolInfo | InfinityPoolInfo | null | undefined): p is InfinityPoolInfo => {
+  const isInfinityPool = (
+    p: PoolInfo | InfinityPoolInfo | SolanaV3PoolInfo | null | undefined,
+  ): p is InfinityPoolInfo => {
     return (
       p !== null &&
       p !== undefined &&
@@ -356,12 +579,25 @@ function usePositionData({
   }
 
   const infinityPool = isInfinityPool(pool) ? pool : null
-  const v2OrStablePool = isV2OrStablePool(pool) ? pool : null
+  const v2OrStablePool = isV2OrStablePool(pool as PoolInfo) ? (pool as V2PoolInfo | StablePoolInfo) : null
 
+  // APR button
   const aprButton = useMemo(() => {
     if (!pool) return null
 
-    if (position.protocol === Protocol.V3 && !isSolana(chainId)) {
+    // Solana V3
+    if (position.protocol === Protocol.V3 && isSolanaPosition) {
+      return (
+        <SolanaV3PoolPositionAprButton
+          pool={pool as SolanaV3PoolInfo}
+          userPosition={position as SolanaV3PositionDetail}
+          textProps={{ bold: true }}
+        />
+      )
+    }
+
+    // EVM V3
+    if (position.protocol === Protocol.V3) {
       return <V3PoolPositionAprButton pool={pool as PoolInfo} userPosition={position as PositionDetail} />
     }
 
@@ -380,89 +616,41 @@ function usePositionData({
     }
 
     return <PoolGlobalAprButton pool={pool as PoolInfo} />
-  }, [pool, position, chainId, infinityPool, v2OrStablePool])
+  }, [pool, position, isSolanaPosition, infinityPool, v2OrStablePool])
 
-  const actions = useMemo(() => {
-    if (isInfinityProtocol(position.protocol)) {
-      return (
-        <InfinityPositionActions
-          pos={position as InfinityCLPositionDetail | InfinityBinPositionDetail}
-          positionList={allInfinityPositions}
-        />
-      )
+  // Staking status
+  const isStaked = useMemo(() => {
+    if ('isStaked' in position) return position.isStaked
+    if (isSolanaPosition && solanaPoolInfo?.isFarming) return true
+    return false
+  }, [position, isSolanaPosition, solanaPoolInfo])
+
+  // Farm live status
+  const isFarmLive = useMemo(() => {
+    if (isSolanaPosition && solanaPoolInfo?.isFarming) return true
+    if (pool && 'pid' in pool && pool.pid !== undefined) {
+      return !poolLength || pool.pid <= poolLength
     }
+    return false
+  }, [isSolanaPosition, solanaPoolInfo, pool, poolLength])
 
-    if (position.protocol === Protocol.V3 && !isSolana(chainId)) {
-      const v3Position = position as PositionDetail
-      return (
-        <V3PositionActions
-          chainId={chainId}
-          isStaked={v3Position.isStaked}
-          isFarmLive
-          removed={removed}
-          outOfRange={outOfRange}
-          tokenId={v3Position.tokenId}
-          modalContent={<div />}
-        />
-      )
-    }
-
-    if (
-      position.protocol === Protocol.V2 &&
-      v2OrStablePool &&
-      'lpAddress' in v2OrStablePool &&
-      v2OrStablePool.lpAddress
-    ) {
-      const v2Position = position as V2LPDetail
-      const chainId = getPositionChainId(position)
-      return (
-        <V2PositionActions
-          data={v2Position}
-          chainId={chainId}
-          lpAddress={v2OrStablePool.lpAddress}
-          pid={v2OrStablePool.pid}
-          isStaked={v2Position.isStaked}
-          tvlUsd={v2OrStablePool.tvlUsd}
-          poolInfo={v2OrStablePool}
-          isFarmLive
-        />
-      )
-    }
-
-    if (
-      position.protocol === Protocol.STABLE &&
-      v2OrStablePool &&
-      'lpAddress' in v2OrStablePool &&
-      v2OrStablePool.lpAddress
-    ) {
-      const stablePosition = position as StableLPDetail
-      const chainId = getPositionChainId(position)
-      return (
-        <V2PositionActions
-          data={stablePosition}
-          chainId={chainId}
-          lpAddress={v2OrStablePool.lpAddress}
-          pid={v2OrStablePool.pid}
-          isStaked={stablePosition.isStaked}
-          tvlUsd={v2OrStablePool.tvlUsd}
-          poolInfo={v2OrStablePool}
-          isFarmLive
-        />
-      )
-    }
-
-    return null
-  }, [position, allInfinityPositions, removed, outOfRange, chainId, pool, v2OrStablePool])
-
+  // Fee tier
   const feeTier = useMemo(() => {
     if (position.protocol === Protocol.V2) return V2_FEE_TIER
     if (position.protocol === Protocol.STABLE && 'pair' in position) {
       return Number((position as StableLPDetail).pair.stableTotalFee ?? 0) * V2_FEE_TIER_BASE
     }
+    if (isSolanaPosition && solanaPoolInfo?.feeRate) {
+      return Math.round(solanaPoolInfo.feeRate * SOLANA_FEE_TIER_BASE)
+    }
     return undefined
-  }, [position])
-  const feeTierBase =
-    position.protocol === Protocol.V2 || position.protocol === Protocol.STABLE ? V2_FEE_TIER_BASE : undefined
+  }, [position, isSolanaPosition, solanaPoolInfo])
+
+  const feeTierBase = useMemo(() => {
+    if (position.protocol === Protocol.V2 || position.protocol === Protocol.STABLE) return V2_FEE_TIER_BASE
+    if (isSolanaPosition) return SOLANA_FEE_TIER_BASE
+    return undefined
+  }, [position.protocol, isSolanaPosition])
 
   return {
     currency0,
@@ -472,11 +660,14 @@ function usePositionData({
     pool,
     totalPriceUSD,
     aprButton,
-    actions,
     link,
     hookData,
     chainId,
     feeTier,
     feeTierBase,
+    amount0,
+    amount1,
+    isStaked,
+    isFarmLive,
   }
 }
