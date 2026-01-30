@@ -272,7 +272,8 @@ export const ExpandedRowContent: React.FC<ExpandedRowContentProps> = memo(
     const earningsHeaderText = earningsDisplay?.header ?? '$0'
 
     const { data: poolDetailUrl } = useQuery({
-      queryKey: ['poolDetailUrl', pool],
+      // Use serializable identifiers instead of the whole pool object to avoid BigInt serialization issues
+      queryKey: ['poolDetailUrl', pool?.chainId, pool?.lpAddress ?? pool?.poolId, pool?.protocol],
       queryFn: () => {
         if (!pool) return undefined
         return getPoolDetailPageLink(pool)
