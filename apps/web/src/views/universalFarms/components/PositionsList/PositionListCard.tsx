@@ -25,8 +25,7 @@ import { formatDollarAmount } from 'views/V3Info/utils/numbers'
 import { Currency } from '@pancakeswap/sdk'
 import { useAccount } from 'wagmi'
 import { getLiquidityDetailURL } from 'config/constants/liquidity'
-import { useRouter } from 'next/router'
-import React, { useCallback, useMemo, useState, useEffect } from 'react'
+import React, { useMemo, useState, useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { getPoolDetailPageLink } from 'utils/getPoolLink'
 import {
@@ -83,12 +82,6 @@ const Card = styled(Box)`
   border-radius: 16px;
   border: 1px solid ${({ theme }) => theme.colors.cardBorder};
   background: ${({ theme }) => theme.card.background};
-  cursor: pointer;
-  transition: background 0.2s ease;
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.backgroundHover};
-  }
 `
 
 const CardHeader = styled(Flex)`
@@ -149,7 +142,6 @@ const ActionsRow = styled(Flex)`
 
 export const PositionListCard: React.FC<PositionListCardProps> = ({ position, poolLength, allInfinityPositions }) => {
   const { t } = useTranslation()
-  const router = useRouter()
   const chainId = getPositionChainId(position)
   const isSolanaPosition = isSolana(chainId)
 
@@ -214,12 +206,6 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     },
   })
 
-  const handleCardClick = useCallback(() => {
-    if (link) {
-      router.push(link)
-    }
-  }, [link, router])
-
   return (
     <>
       {/* Conditionally render Solana price range hook only when we have valid data */}
@@ -231,7 +217,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
           onDataReady={setSolanaPriceRangeData}
         />
       )}
-      <Card onClick={handleCardClick}>
+      <Card>
         <CardHeader>
           <FlexGap alignItems="center" gap="12px" flex="1">
             {currency0 && currency1 ? (
@@ -278,18 +264,14 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
                     denominator={feeTierBase ?? ('fee' in position ? V3_FEE_TIER_BASE : undefined)}
                   />
                 )}
-                {![Protocol.STABLE, Protocol.V2].includes(position.protocol) && (
-                  <RangeTag removed={removed} outOfRange={outOfRange} protocol={position.protocol} />
-                )}
                 <MerklTag poolAddress={pool?.lpAddress} />
                 <IncentraTag poolAddress={pool?.lpAddress} />
               </FlexGap>
             </PoolInfo>
           </FlexGap>
-          <ChevronRightIcon color="textSubtle" />
         </CardHeader>
 
-        <CardBody>
+        <CardBody mt="24px" px="8px">
           {/* Info row: Liquidity | Earnings | APR */}
           <InfoRow>
             <InfoColumn>
@@ -303,10 +285,12 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
               </InfoValue>
             </InfoColumn>
 
-            <InfoColumn $align="center">
-              <InfoLabel>{t('Earnings')}</InfoLabel>
-              <InfoValue>{earnings?.display ?? '-'}</InfoValue>
-            </InfoColumn>
+            {position.protocol !== Protocol.V2 && position.protocol !== Protocol.STABLE && (
+              <InfoColumn $align="center">
+                <InfoLabel>{t('Earnings')}</InfoLabel>
+                <InfoValue>{earnings?.display ?? '-'}</InfoValue>
+              </InfoColumn>
+            )}
 
             <InfoColumn $align="right">
               <InfoLabel>{t('APR')}</InfoLabel>
@@ -340,7 +324,7 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
           )}
 
           {/* Action buttons using unified PositionActionButtons component */}
-          <ActionsRow onClick={(e) => e.stopPropagation()}>
+          <ActionsRow>
             <PositionActionButtons
               position={position}
               pool={pool}
