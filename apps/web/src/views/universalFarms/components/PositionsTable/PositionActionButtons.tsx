@@ -129,16 +129,27 @@ export const PositionActionButtons = memo(function PositionActionButtons({
 
   // V2 and StableSwap Protocols
   if (protocol === Protocol.V2 || protocol === Protocol.STABLE) {
-    // Get lpAddress from pool (V2 uses lpAddress, StableSwap uses stableSwapAddress)
+    const v2Data = position as any
+    // Get lpAddress from pool first, then fallback to position data
     const v2Pool = pool as any
-    const lpAddress = (v2Pool?.lpAddress ?? v2Pool?.stableSwapAddress) as Address | undefined
+    const lpAddressFromPool = (v2Pool?.lpAddress ?? v2Pool?.stableSwapAddress) as Address | undefined
+    const lpAddressFromPosition =
+      protocol === Protocol.V2
+        ? (v2Data.pair?.liquidityToken?.address as Address | undefined)
+        : (v2Data.pair?.stableSwapAddress as Address | undefined)
+    const lpAddress = lpAddressFromPool ?? lpAddressFromPosition
     const pid = pool?.pid
+
+    // Only render if we have pool info (required for bCakeWrapperAddress) and lpAddress
+    if (!pool || !lpAddress) {
+      return null
+    }
 
     return (
       <V2PositionActions
-        data={position as any}
+        data={v2Data}
         chainId={chainId}
-        lpAddress={lpAddress!}
+        lpAddress={lpAddress}
         pid={pid}
         isStaked={isStaked}
         tvlUsd={totalLiquidityUSD}

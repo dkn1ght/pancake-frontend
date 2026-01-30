@@ -16,13 +16,22 @@ import { BigNumber as BN } from 'bignumber.js'
 import { CurrencyAmount, ZERO_ADDRESS } from '@pancakeswap/swap-sdk-core'
 import { getLiquidityDetailURL } from 'config/constants/liquidity'
 import { useRouter } from 'next/router'
-import { useCallback, useMemo } from 'react'
+import React, { useCallback, useMemo, useState, useEffect } from 'react'
 import {
   useExtraInfinityPositionInfo,
   useExtraV3PositionInfo,
   usePoolInfo,
   getPoolAddressByToken,
 } from 'state/farmsV4/hooks'
+import { PriceRangeDisplay } from 'views/PoolDetail/components/ProtocolPositionsTables/PriceRangeDisplay'
+import {
+  calculateTickBasedPriceRange,
+  calculateBinBasedPriceRange,
+  getTickAtLimitStatus,
+  calculateTickLimits,
+  getTickSpacing,
+} from 'views/PoolDetail/utils'
+import { usePriceRangeData, PriceRangeData } from 'hooks/solana/usePriceRange'
 import {
   InfinityBinPositionDetail,
   InfinityCLPositionDetail,
@@ -38,7 +47,7 @@ import styled from 'styled-components'
 import { isSolana, NonEVMChainId } from '@pancakeswap/chains'
 import { TokenInfo } from '@pancakeswap/solana-core-sdk'
 import { convertRawTokenInfoIntoSPLToken } from 'config/solana-list'
-import { useSolanaV3Pool } from 'state/pools/solana'
+import { useSolanaV3Pool, SolanaV3Pool } from 'state/pools/solana'
 import { SOLANA_FEE_TIER_BASE } from 'utils/normalizeSolanaPoolInfo'
 import {
   InfinityCLPoolPositionAprButton,
@@ -114,16 +123,42 @@ const InfoValue = styled(Text)`
   color: ${({ theme }) => theme.colors.text};
 `
 
+const PriceRangeRow = styled(Flex)`
+  flex-direction: column;
+  padding-top: 12px;
+  width: 100%;
+`
+
 const ActionsRow = styled(Flex)`
   flex-direction: column;
   gap: 8px;
   padding-top: 12px;
-  border-top: 1px solid ${({ theme }) => theme.colors.cardBorder};
 `
 
 export const PositionListCard: React.FC<PositionListCardProps> = ({ position, poolLength, allInfinityPositions }) => {
   const { t } = useTranslation()
   const router = useRouter()
+  const chainId = getPositionChainId(position)
+  const isSolanaPosition = isSolana(chainId)
+
+  // Get Solana pool info for price range calculation
+  const solanaPoolId =
+    isSolanaPosition && 'poolId' in position ? (position as SolanaV3PositionDetail).poolId.toBase58() : undefined
+  const solanaPoolInfo = useSolanaV3Pool(solanaPoolId)
+
+  // Solana price range - use state to store result from conditional hook component
+  const [solanaPriceRangeData, setSolanaPriceRangeData] = useState<PriceRangeData | null>(null)
+
+  // Check if we have valid Solana data
+  const hasValidSolanaData =
+    isSolanaPosition &&
+    position.protocol === Protocol.V3 &&
+    solanaPoolInfo &&
+    solanaPoolInfo.mintA &&
+    solanaPoolInfo.mintB &&
+    'tickLower' in position &&
+    'tickUpper' in position
+
   const {
     currency0,
     currency1,
@@ -134,18 +169,27 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     aprButton,
     link,
     hookData,
-    chainId,
     feeTier,
     feeTierBase,
     amount0,
     amount1,
     isStaked,
     isFarmLive,
+    priceRangeDisplay: evmPriceRangeDisplay,
   } = usePositionData({
     position,
     poolLength,
     allInfinityPositions,
   })
+
+  // Combine Solana price range with EVM price range
+  const priceRangeDisplay = useMemo(() => {
+    // Use Solana price range if available, otherwise use EVM price range
+    if (hasValidSolanaData && solanaPriceRangeData) {
+      return solanaPriceRangeData
+    }
+    return evmPriceRangeDisplay
+  }, [hasValidSolanaData, solanaPriceRangeData, evmPriceRangeDisplay])
 
   const handleCardClick = useCallback(() => {
     if (link) {
@@ -154,97 +198,132 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
   }, [link, router])
 
   return (
-    <Card onClick={handleCardClick}>
-      <CardHeader>
-        <FlexGap alignItems="center" gap="12px" flex="1">
-          {currency0 && currency1 ? (
-            <TokenPairLogo
-              width={40}
-              height={40}
-              variant="inverted"
-              primaryToken={currency0}
-              secondaryToken={currency1}
-              withChainLogo
-            />
-          ) : null}
-          <PoolInfo>
-            <FlexGap alignItems="center" gap="8px" flexWrap="wrap">
-              {currency0 && currency1 ? (
-                <>
-                  <Text bold fontSize="16px">
-                    {currency0.symbol} / {currency1.symbol}
-                  </Text>
-                  {'tokenId' in position && position.tokenId && (
-                    <Text color="textSubtle" fontSize="12px">
-                      #{position.tokenId.toString()}
+    <>
+      {/* Conditionally render Solana price range hook only when we have valid data */}
+      {hasValidSolanaData && solanaPoolInfo && (
+        <SolanaPriceRangeHook
+          tickLower={(position as SolanaV3PositionDetail).tickLower}
+          tickUpper={(position as SolanaV3PositionDetail).tickUpper}
+          poolInfo={solanaPoolInfo}
+          onDataReady={setSolanaPriceRangeData}
+        />
+      )}
+      <Card onClick={handleCardClick}>
+        <CardHeader>
+          <FlexGap alignItems="center" gap="12px" flex="1">
+            {currency0 && currency1 ? (
+              <TokenPairLogo
+                width={40}
+                height={40}
+                variant="inverted"
+                primaryToken={currency0}
+                secondaryToken={currency1}
+                withChainLogo
+              />
+            ) : null}
+            <PoolInfo>
+              <FlexGap alignItems="center" gap="8px" flexWrap="wrap">
+                {currency0 && currency1 ? (
+                  <>
+                    <Text bold fontSize="16px">
+                      {currency0.symbol} / {currency1.symbol}
                     </Text>
-                  )}
-                </>
+                    {'tokenId' in position && position.tokenId && (
+                      <Text color="textSubtle" fontSize="12px">
+                        #{position.tokenId.toString()}
+                      </Text>
+                    )}
+                  </>
+                ) : (
+                  <Text color="textSubtle" fontSize="16px">
+                    {t('Loading')}...
+                  </Text>
+                )}
+              </FlexGap>
+              <FlexGap alignItems="center" gap="4px" flexWrap="wrap">
+                {isInfinityProtocol(position.protocol) ? (
+                  <InfinityFeeTierBreakdown
+                    poolId={(pool as InfinityPoolInfo)?.poolId}
+                    chainId={chainId}
+                    hookData={hookData}
+                    infoIconVisible={false}
+                  />
+                ) : (
+                  <FeeTier
+                    type={position.protocol}
+                    fee={feeTier ?? ('fee' in position ? position.fee : 0)}
+                    denominator={feeTierBase ?? ('fee' in position ? V3_FEE_TIER_BASE : undefined)}
+                  />
+                )}
+                {![Protocol.STABLE, Protocol.V2].includes(position.protocol) && (
+                  <RangeTag removed={removed} outOfRange={outOfRange} protocol={position.protocol} />
+                )}
+                <MerklTag poolAddress={pool?.lpAddress} />
+                <IncentraTag poolAddress={pool?.lpAddress} />
+              </FlexGap>
+            </PoolInfo>
+          </FlexGap>
+          <ChevronRightIcon color="textSubtle" />
+        </CardHeader>
+
+        <CardBody>
+          {/* Info row: Liquidity | APR */}
+          <InfoRow>
+            <InfoColumn>
+              <InfoLabel>{t('Liquidity')}</InfoLabel>
+              <InfoValue>
+                <FiatNumberDisplay value={totalPriceUSD} style={{ fontSize: '14px', fontWeight: 600 }} />
+              </InfoValue>
+            </InfoColumn>
+
+            <InfoColumn $align="right">
+              <InfoLabel>{t('APR')}</InfoLabel>
+              {aprButton}
+            </InfoColumn>
+          </InfoRow>
+
+          {/* Price Range - only for concentrated liquidity positions */}
+          {![Protocol.V2, Protocol.STABLE].includes(position.protocol) && (
+            <PriceRangeRow>
+              <InfoLabel style={{ marginBottom: '8px' }}>{t('Price Range')}</InfoLabel>
+              {priceRangeDisplay ? (
+                <PriceRangeDisplay
+                  minPrice={priceRangeDisplay.minPriceFormatted}
+                  maxPrice={priceRangeDisplay.maxPriceFormatted}
+                  currentPrice={priceRangeDisplay.currentPrice}
+                  minPercentage={priceRangeDisplay.minPercentage}
+                  maxPercentage={priceRangeDisplay.maxPercentage}
+                  rangePosition={priceRangeDisplay.rangePosition}
+                  outOfRange={outOfRange}
+                  removed={removed}
+                  showPercentages={priceRangeDisplay.showPercentages}
+                />
               ) : (
-                <Text color="textSubtle" fontSize="16px">
-                  {t('Loading')}...
+                <Text fontSize="12px" color="textSubtle">
+                  -
                 </Text>
               )}
-            </FlexGap>
-            <FlexGap alignItems="center" gap="4px" flexWrap="wrap">
-              {isInfinityProtocol(position.protocol) ? (
-                <InfinityFeeTierBreakdown
-                  poolId={(pool as InfinityPoolInfo)?.poolId}
-                  chainId={chainId}
-                  hookData={hookData}
-                  infoIconVisible={false}
-                />
-              ) : (
-                <FeeTier
-                  type={position.protocol}
-                  fee={feeTier ?? ('fee' in position ? position.fee : 0)}
-                  denominator={feeTierBase ?? ('fee' in position ? V3_FEE_TIER_BASE : undefined)}
-                />
-              )}
-              {![Protocol.STABLE, Protocol.V2].includes(position.protocol) && (
-                <RangeTag removed={removed} outOfRange={outOfRange} protocol={position.protocol} />
-              )}
-              <MerklTag poolAddress={pool?.lpAddress} />
-              <IncentraTag poolAddress={pool?.lpAddress} />
-            </FlexGap>
-          </PoolInfo>
-        </FlexGap>
-        <ChevronRightIcon color="textSubtle" />
-      </CardHeader>
+            </PriceRangeRow>
+          )}
 
-      <CardBody>
-        {/* 3-column info row: Liquidity | Earnings | APR */}
-        <InfoRow>
-          <InfoColumn>
-            <InfoLabel>{t('Liquidity')}</InfoLabel>
-            <InfoValue>
-              <FiatNumberDisplay value={totalPriceUSD} style={{ fontSize: '14px', fontWeight: 600 }} />
-            </InfoValue>
-          </InfoColumn>
-
-          <InfoColumn $align="right">
-            <InfoLabel>{t('APR')}</InfoLabel>
-            {aprButton}
-          </InfoColumn>
-        </InfoRow>
-
-        {/* Action buttons using unified PositionActionButtons component */}
-        <ActionsRow onClick={(e) => e.stopPropagation()}>
-          <PositionActionButtons
-            position={position}
-            pool={pool}
-            chainId={chainId}
-            isFarmLive={isFarmLive}
-            isStaked={isStaked}
-            removed={removed}
-            outOfRange={outOfRange}
-            totalLiquidityUSD={totalPriceUSD}
-            amount0={amount0}
-            amount1={amount1}
-          />
-        </ActionsRow>
-      </CardBody>
-    </Card>
+          {/* Action buttons using unified PositionActionButtons component */}
+          <ActionsRow onClick={(e) => e.stopPropagation()}>
+            <PositionActionButtons
+              position={position}
+              pool={pool}
+              chainId={chainId}
+              isFarmLive={isFarmLive}
+              isStaked={isStaked}
+              removed={removed}
+              outOfRange={outOfRange}
+              totalLiquidityUSD={totalPriceUSD}
+              amount0={amount0}
+              amount1={amount1}
+            />
+          </ActionsRow>
+        </CardBody>
+      </Card>
+    </>
   )
 }
 
@@ -259,6 +338,28 @@ function getPositionChainId(position: UnifiedPositionDetail): number {
     return (position as StableLPDetail).pair.liquidityToken.chainId
   }
   return 0
+}
+
+// Component that only renders when we have valid Solana data
+// This ensures usePriceRangeData is only called when poolInfo is defined
+const SolanaPriceRangeHook: React.FC<{
+  tickLower: number
+  tickUpper: number
+  poolInfo: SolanaV3Pool
+  onDataReady: (data: PriceRangeData) => void
+}> = ({ tickLower, tickUpper, poolInfo, onDataReady }) => {
+  const data = usePriceRangeData({
+    tickLower,
+    tickUpper,
+    baseIn: true,
+    poolInfo,
+  })
+
+  useEffect(() => {
+    onDataReady(data)
+  }, [data, onDataReady])
+
+  return null
 }
 
 function usePositionData({
@@ -652,6 +753,90 @@ function usePositionData({
     return undefined
   }, [position.protocol, isSolanaPosition])
 
+  // Price range display calculation (Solana handled separately in component)
+  const priceRangeDisplay = useMemo(() => {
+    // V2/Stable - full range, no price range
+    if (position.protocol === Protocol.V2 || position.protocol === Protocol.STABLE) {
+      return null
+    }
+
+    // Solana V3 - handled separately in component to avoid calling hook with undefined poolInfo
+    if (isSolanaPosition && position.protocol === Protocol.V3) {
+      return null // Will be handled by SolanaPriceRangeHook component
+    }
+
+    // Infinity CL - tick-based
+    if (position.protocol === Protocol.InfinityCLAMM) {
+      const clPos = position as InfinityCLPositionDetail
+      const poolForCalc = infinityCLPool || infinityInfo.pool
+      if (!poolForCalc || clPos.tickLower === undefined || clPos.tickUpper === undefined) return null
+      if (!currency0 || !currency1) return null
+
+      const tickSpacing = getTickSpacing(poolForCalc, undefined)
+      const ticksLimit = calculateTickLimits(tickSpacing)
+      const isTickAtLimit = getTickAtLimitStatus(clPos.tickLower, clPos.tickUpper, ticksLimit)
+
+      return calculateTickBasedPriceRange(
+        clPos.tickLower,
+        clPos.tickUpper,
+        currency0,
+        currency1,
+        poolForCalc,
+        isTickAtLimit,
+      )
+    }
+
+    // Infinity BIN - bin-based
+    if (position.protocol === Protocol.InfinityBIN) {
+      const binPos = position as InfinityBinPositionDetail
+      const binStep = infinityBinPool?.binStep
+      const activeId = infinityBinPool?.activeId
+
+      if (
+        binStep === undefined ||
+        activeId === undefined ||
+        binPos.minBinId === undefined ||
+        binPos.maxBinId === undefined
+      )
+        return null
+      if (!currency0 || !currency1) return null
+
+      return calculateBinBasedPriceRange(binPos.minBinId, binPos.maxBinId, binStep, activeId, currency0, currency1)
+    }
+
+    // EVM V3
+    if (position.protocol === Protocol.V3 && !isSolanaPosition) {
+      const v3Pos = position as PositionDetail
+      const poolForCalc = v3Info.pool
+      if (!poolForCalc || v3Pos.tickLower === undefined || v3Pos.tickUpper === undefined) return null
+      if (!currency0 || !currency1) return null
+
+      const tickSpacing = getTickSpacing(poolForCalc, v3Pos.fee)
+      const ticksLimit = calculateTickLimits(tickSpacing)
+      const isTickAtLimit = getTickAtLimitStatus(v3Pos.tickLower, v3Pos.tickUpper, ticksLimit)
+
+      return calculateTickBasedPriceRange(
+        v3Pos.tickLower,
+        v3Pos.tickUpper,
+        currency0,
+        currency1,
+        poolForCalc,
+        isTickAtLimit,
+      )
+    }
+
+    return null
+  }, [
+    position,
+    isSolanaPosition,
+    infinityCLPool,
+    infinityInfo.pool,
+    infinityBinPool,
+    v3Info.pool,
+    currency0,
+    currency1,
+  ])
+
   return {
     currency0,
     currency1,
@@ -669,5 +854,6 @@ function usePositionData({
     amount1,
     isStaked,
     isFarmLive,
+    priceRangeDisplay,
   }
 }
