@@ -1,7 +1,7 @@
 import { Protocol } from '@pancakeswap/farms'
 import { getPoolId } from '@pancakeswap/infinity-sdk'
-import { Box, ChevronRightIcon, Flex, FlexGap, Text, FeeTier } from '@pancakeswap/uikit'
-import { FiatNumberDisplay } from '@pancakeswap/widgets-internal'
+import { Box, ChevronRightIcon, Flex, FlexGap, Text, FeeTier, Button, OpenNewIcon } from '@pancakeswap/uikit'
+import { FiatNumberDisplay, NextLinkFromReactRouter } from '@pancakeswap/widgets-internal'
 import { TokenPairLogo } from 'components/TokenImage'
 import { unwrappedToken } from '@pancakeswap/tokens'
 import { InfinityFeeTierBreakdown } from 'components/FeeTierBreakdown'
@@ -17,6 +17,8 @@ import { CurrencyAmount, ZERO_ADDRESS } from '@pancakeswap/swap-sdk-core'
 import { getLiquidityDetailURL } from 'config/constants/liquidity'
 import { useRouter } from 'next/router'
 import React, { useCallback, useMemo, useState, useEffect } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { getPoolDetailPageLink } from 'utils/getPoolLink'
 import {
   useExtraInfinityPositionInfo,
   useExtraV3PositionInfo,
@@ -191,6 +193,16 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
     return evmPriceRangeDisplay
   }, [hasValidSolanaData, solanaPriceRangeData, evmPriceRangeDisplay])
 
+  // Get pool detail URL for Details button (same as Full Page button in ExpandedRowContent)
+  const { data: poolDetailUrl } = useQuery({
+    // Use serializable identifiers instead of the whole pool object to avoid BigInt serialization issues
+    queryKey: ['poolDetailUrl', pool?.chainId, pool?.lpAddress ?? pool?.poolId, pool?.protocol],
+    queryFn: () => {
+      if (!pool) return undefined
+      return getPoolDetailPageLink(pool)
+    },
+  })
+
   const handleCardClick = useCallback(() => {
     if (link) {
       router.push(link)
@@ -320,6 +332,21 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
               amount0={amount0}
               amount1={amount1}
             />
+
+            {/* Details button - same functionality as Full Page button */}
+            {poolDetailUrl && (
+              <Button
+                variant="primary60"
+                scale="md"
+                width="100%"
+                as={NextLinkFromReactRouter}
+                to={poolDetailUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {t('Details')}
+              </Button>
+            )}
           </ActionsRow>
         </CardBody>
       </Card>
