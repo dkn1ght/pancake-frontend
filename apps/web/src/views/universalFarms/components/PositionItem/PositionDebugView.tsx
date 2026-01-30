@@ -17,6 +17,8 @@ export const PositionDebugView: React.FC<
           json,
           (k, v) => {
             if (React.isValidElement(v)) return 'ReactElement'
+            // Handle BigInt serialization
+            if (typeof v === 'bigint') return v.toString()
             return v
           },
           2,
