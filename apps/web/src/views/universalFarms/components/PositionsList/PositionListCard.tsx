@@ -284,7 +284,11 @@ export const PositionListCard: React.FC<PositionListCardProps> = ({ position, po
             <InfoColumn>
               <InfoLabel>{t('Liquidity')}</InfoLabel>
               <InfoValue>
-                <FiatNumberDisplay value={totalPriceUSD} style={{ fontSize: '14px', fontWeight: 600 }} />
+                <FiatNumberDisplay
+                  value={totalPriceUSD}
+                  style={{ fontSize: '14px', fontWeight: 600 }}
+                  showFullDigitsTooltip={false}
+                />
               </InfoValue>
             </InfoColumn>
 
